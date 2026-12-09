@@ -43,8 +43,8 @@ export default function StoreBadges({ dark = true, className = '' }) {
         dark={dark}
         href={SITE.appStoreUrl}
         icon={<Apple />}
-        small={SITE.appStoreUrl ? 'Download on the' : 'Coming soon to'}
-        big="App Store"
+        small={!SITE.appStoreUrl ? 'Coming soon to' : SITE.appStoreBeta ? 'Join the beta on' : 'Download on the'}
+        big={SITE.appStoreUrl && SITE.appStoreBeta ? 'TestFlight' : 'App Store'}
       />
       <Badge
         dark={dark}
