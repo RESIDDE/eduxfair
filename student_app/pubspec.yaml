@@ -1,7 +1,7 @@
 name: lekkside_connect
 description: "Lekkside Connect — your Education Passport, one profile for every institution."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.13.0

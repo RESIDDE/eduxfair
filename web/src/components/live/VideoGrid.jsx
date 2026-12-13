@@ -11,7 +11,7 @@ import { VideoTile } from './VideoTile';
  */
 const VISIBLE_CAP = 6;
 
-export function VideoGrid({ participants, pinnedIdentity, onPin }) {
+export function VideoGrid({ participants, pinnedIdentity, onPin, onStopSharing }) {
   const screenSharer = participants.find((p) => p.screenTrack);
   const ranked = [...participants].sort((a, b) => score(b) - score(a));
 
@@ -35,6 +35,7 @@ export function VideoGrid({ participants, pinnedIdentity, onPin }) {
             pinned
             screen={Boolean(pinned.screenTrack)}
             onPin={screenSharer ? undefined : onPin}
+            onStopSharing={onStopSharing}
           />
         </div>
       )}

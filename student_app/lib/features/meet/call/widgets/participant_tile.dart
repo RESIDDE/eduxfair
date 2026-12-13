@@ -16,17 +16,28 @@ class ParticipantTile extends StatelessWidget {
   final bool compact;
   final VoidCallback? onPin;
 
+  /// Shown on the card that stands in for your own shared screen.
+  final VoidCallback? onStopSharing;
+
   const ParticipantTile({
     super.key,
     required this.person,
     this.screen = false,
     this.compact = false,
     this.onPin,
+    this.onStopSharing,
   });
 
   @override
   Widget build(BuildContext context) {
     final track = screen ? person.screenTrack : person.videoTrack;
+
+    // Never draw your OWN shared screen. The share captures the whole phone,
+    // this tile included, so drawing it puts a picture of the screen inside
+    // the screen — which is captured again, and again: an endless tunnel for
+    // the presenter, and for everyone watching. Everyone else still gets the
+    // real thing; the presenter is looking at their real screen already.
+    final ownShare = screen && person.isLocal;
 
     return GestureDetector(
       onTap: onPin,
@@ -44,7 +55,9 @@ class ParticipantTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (track != null)
+              if (ownShare)
+                _SharingYourScreen(compact: compact, onStop: onStopSharing)
+              else if (track != null)
                 VideoTrackRenderer(
                   track,
                   // Contain for a shared screen — cropping someone's slides is
@@ -116,6 +129,70 @@ class ParticipantTile extends StatelessWidget {
                       size: 16, color: Colors.white),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the presenter sees in place of their own shared screen.
+class _SharingYourScreen extends StatelessWidget {
+  final bool compact;
+  final VoidCallback? onStop;
+  const _SharingYourScreen({required this.compact, this.onStop});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF202327),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          // Scales down rather than overflowing when the phone turns
+          // landscape and the tile gets short.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.screen_share_rounded,
+                    size: compact ? 24 : 40, color: Colors.white),
+                SizedBox(height: compact ? 6 : 12),
+                Text(
+                  "You're sharing your screen",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: compact ? 12 : 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Everyone in this session can see it.\n'
+                    'Switch to the app you want to show.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white60, fontSize: 13, height: 1.4),
+                  ),
+                  if (onStop != null) ...[
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: onStop,
+                      icon: const Icon(Icons.stop_screen_share_rounded, size: 18),
+                      label: const Text('Stop sharing'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
           ),
         ),
       ),

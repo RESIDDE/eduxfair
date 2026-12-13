@@ -48,6 +48,16 @@
 	<string>Speak in a live Space, or in a meeting with an institution.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos to attach to a post, or to upload a document for your Education Passport.</string>
+	<!-- Screen sharing. Without RTCScreenSharingExtension, livekit_client's
+	     "share screen" on iOS returns without doing anything at all: it shows
+	     the broadcast picker for THIS extension, and finds no extension to
+	     show. RTCAppGroupIdentifier is where flutter_webrtc opens the socket
+	     the extension writes frames to; it must match both .entitlements
+	     files and BroadcastExtension/Info.plist. -->
+	<key>RTCAppGroupIdentifier</key>
+	<string>group.com.eduxfair.app</string>
+	<key>RTCScreenSharingExtension</key>
+	<string>com.eduxfair.app.BroadcastExtension</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

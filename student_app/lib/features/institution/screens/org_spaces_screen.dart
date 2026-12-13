@@ -89,7 +89,15 @@ class _OrgSpacesScreenState extends State<OrgSpacesScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Live & upcoming'),
+                    // Flexible: at the largest text sizes the label is wider
+                    // than half the screen, and it ran into "Past".
+                    const Flexible(
+                      child: Text(
+                        'Live & upcoming',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     // A dot, not a badge: "something is on air" is the whole
                     // message, and a red pill shouting LIVE says it louder
                     // than it needs to.
@@ -269,157 +277,201 @@ TextStyle? _fieldLabel(BuildContext context) {
       ?.copyWith(fontWeight: FontWeight.w600, color: colors.textPrimary);
 }
 
+/// One Space, from the institution's side.
+///
+/// Read left to right: WHEN (the date tile), WHAT (kind and title), WHERE IT
+/// STANDS (the pill), then the one thing to do about it. The tile and pill
+/// carry the state so the buttons do not have to explain it.
 class _OrgSpaceCard extends StatelessWidget {
   final Space space;
   const _OrgSpaceCard({required this.space});
 
+  static const _buttonShape =
+      RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
+
+  /// The main action. Fills the row, so it is never the one that gets squeezed.
+  static final _primary = FilledButton.styleFrom(
+    minimumSize: const Size(0, 48),
+    shape: _buttonShape,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+  );
+
+  /// The secondary action: tinted, not outlined. The theme's outlined button
+  /// has no horizontal padding, which is what pushed "End session" through
+  /// its own border.
+  static ButtonStyle _quiet(Color foreground, Color background) =>
+      FilledButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: background,
+        minimumSize: const Size(0, 48),
+        shape: _buttonShape,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        elevation: 0,
+      );
+
+  void _openRoom(BuildContext context) =>
+      context.push('${AppConstants.routeCall}/space/${space.id}');
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppThemeColors>()!;
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
     final spaces = context.read<SpacesProvider>();
+    final description = space.description?.trim() ?? '';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SurfaceCard(
         padding: const EdgeInsets.all(16),
+        // The one card in the list with a red edge is the one on air.
+        borderColor: space.isLive ? colors.error.withValues(alpha: 0.45) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _DateTile(space: space),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    space.title,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              space.kindLabel.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.labelSmall?.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _StatusPill(space: space),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        space.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleMedium?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (space.isLive)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.errorLight,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      'LIVE',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.error,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  )
-                else if (space.isOver)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      space.statusLabel,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${space.kindLabel} · ${formatDateTime(space.scheduledFor)} · '
-              '${space.durationMin} min'
-              '${space.requiresAdmission ? ' · waiting room' : ''}',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: colors.textSecondary),
-            ),
-            if (space.description != null &&
-                space.description!.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 12),
               Text(
-                space.description!,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colors.textSecondary, height: 1.4),
+                description,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.4,
+                ),
               ),
             ],
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                if (space.isLive) ...[
-                  FilledButton.icon(
-                    onPressed: () => context.push(
-                      '${AppConstants.routeCall}/space/${space.id}',
-                    ),
-                    icon: const Icon(Icons.videocam_rounded, size: 16),
-                    label: const Text('Join room'),
+                if (space.isLive && space.startedAt != null)
+                  _MetaChip(
+                    icon: Icons.sensors_rounded,
+                    label: _startedAgo(space.startedAt!),
+                  )
+                else
+                  _MetaChip(
+                    icon: Icons.schedule_rounded,
+                    label: _dayAndTime(space.scheduledFor),
                   ),
-                  const Spacer(),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.error,
-                      side: BorderSide(
-                        color: colors.error.withValues(alpha: 0.5),
-                      ),
-                      // The theme's outlined button is full-width, which a Row
-                      // lays out unbounded — that throws and the whole card
-                      // renders as nothing.
-                      minimumSize: const Size(0, 40),
+                _MetaChip(
+                  icon: Icons.timelapse_rounded,
+                  label: '${space.durationMin} min',
+                ),
+                if (space.requiresAdmission)
+                  const _MetaChip(
+                    icon: Icons.meeting_room_outlined,
+                    label: 'Waiting room',
+                  ),
+              ],
+            ),
+            if (space.isLive) ...[
+              const SizedBox(height: 16),
+              _Actions(
+                primary: FilledButton.icon(
+                  style: _primary,
+                  onPressed: () => _openRoom(context),
+                  icon: const Icon(Icons.videocam_rounded, size: 18),
+                  label: const Text('Join room'),
+                ),
+                secondary: Tooltip(
+                  message: 'End the session for everyone',
+                  child: FilledButton.icon(
+                    style: _quiet(
+                      colors.error,
+                      colors.error.withValues(alpha: 0.12),
                     ),
                     onPressed: spaces.busy
                         ? null
                         : () => _confirmEnd(context, space),
-                    icon: const Icon(Icons.call_end_rounded, size: 16),
-                    label: const Text('End session'),
+                    icon: const Icon(Icons.call_end_rounded, size: 18),
+                    label: const Text('End'),
                   ),
-                ] else if (space.isScheduled) ...[
-                  FilledButton.icon(
-                    onPressed: spaces.busy
-                        ? null
-                        : () async {
-                            final ok = await spaces.goLive(space);
-                            if (ok && context.mounted) {
-                              context.push(
-                                '${AppConstants.routeCall}/space/${space.id}',
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.podcasts_rounded, size: 16),
-                    label: const Text('Go live'),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: spaces.busy
-                        ? null
-                        : () => _confirmCancel(context, space),
-                    child: const Text('Cancel'),
-                  ),
-                ],
-              ],
-            ),
+                ),
+              ),
+            ] else if (space.isScheduled) ...[
+              const SizedBox(height: 16),
+              _Actions(
+                primary: FilledButton.icon(
+                  style: _primary,
+                  onPressed: spaces.busy
+                      ? null
+                      : () async {
+                          final ok = await spaces.goLive(space);
+                          if (ok && context.mounted) _openRoom(context);
+                        },
+                  icon: const Icon(Icons.podcasts_rounded, size: 18),
+                  label: const Text('Go live'),
+                ),
+                secondary: FilledButton(
+                  style: _quiet(colors.textPrimary, colors.surfaceVariant),
+                  onPressed: spaces.busy
+                      ? null
+                      : () => _confirmCancel(context, space),
+                  child: const Text('Cancel'),
+                ),
+              ),
+            ],
             if (space.isOver) ...[
               _Attendance(spaceId: space.id),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.error,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: spaces.busy
-                        ? null
-                        : () => _confirmDelete(context, space),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text('Delete'),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.error,
+                    visualDensity: VisualDensity.compact,
                   ),
-                ],
+                  onPressed: spaces.busy
+                      ? null
+                      : () => _confirmDelete(context, space),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Delete'),
+                ),
               ),
             ],
           ],
@@ -542,6 +594,252 @@ class _OrgSpaceCard extends StatelessWidget {
         );
       }
     }
+  }
+}
+
+const _monthNames = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// `Sun · 5:26pm` — the date itself is already on the tile beside it.
+String _dayAndTime(DateTime when) {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final hour = when.hour % 12 == 0 ? 12 : when.hour % 12;
+  final minute = when.minute.toString().padLeft(2, '0');
+  final period = when.hour < 12 ? 'am' : 'pm';
+  return '${days[when.weekday - 1]} · $hour:$minute$period';
+}
+
+String _startedAgo(DateTime startedAt) {
+  final ago = formatRelative(startedAt);
+  return ago == 'now' ? 'Started just now' : 'Started $ago ago';
+}
+
+/// A calendar leaf: month over day. On air, it becomes the broadcast mark.
+class _DateTile extends StatelessWidget {
+  final Space space;
+  const _DateTile({required this.space});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
+    final when = space.scheduledFor;
+    final tint = space.isLive
+        ? colors.error
+        : space.isOver
+            ? colors.textLight
+            : colors.accent;
+
+    // Clamped: a 54-point tile cannot hold a day number at 200% text size,
+    // and the same date is spelled out in the chip below for anyone who
+    // needs it larger.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        width: 54,
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: space.isOver ? 0.08 : 0.12),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: space.isLive
+            ? Icon(Icons.podcasts_rounded, color: tint, size: 26)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _monthNames[when.month - 1].toUpperCase(),
+                    style: text.labelSmall?.copyWith(
+                      color: tint,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  Text(
+                    '${when.day}',
+                    style: text.titleLarge?.copyWith(
+                      color: space.isOver
+                          ? colors.textSecondary
+                          : colors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Where the session stands, in a word or two.
+class _StatusPill extends StatelessWidget {
+  final Space space;
+  const _StatusPill({required this.space});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    final (String label, Color tint) = switch (space) {
+      Space(isLive: true) => ('LIVE', colors.error),
+      Space(isOver: true) => (space.statusLabel, colors.textSecondary),
+      // Inside the join window: the room can be opened right now.
+      Space(isOpen: true) => ('Ready', colors.success),
+      _ => _countdown(space.scheduledFor, colors),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: space.isOver
+            ? colors.surfaceVariant
+            : tint.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (space.isLive) ...[
+            _LiveDot(color: tint),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: tint,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// `In 59m`, `In 3h`, `In 2d` — or `Missed`, for a session whose window
+  /// closed without anyone going live.
+  static (String, Color) _countdown(DateTime start, AppThemeColors colors) {
+    final until = start.difference(DateTime.now());
+    if (until.isNegative) return ('Missed', colors.warning);
+    if (until.inMinutes < 60) return ('In ${until.inMinutes + 1}m', colors.accent);
+    if (until.inHours < 24) return ('In ${until.inHours}h', colors.accent);
+    return ('In ${until.inDays}d', colors.accent);
+  }
+}
+
+/// The on-air dot, breathing. Still when the system asks for less motion.
+class _LiveDot extends StatefulWidget {
+  final Color color;
+  const _LiveDot({required this.color});
+
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  late final Animation<double> _opacity = Tween<double>(begin: 0.35, end: 1)
+      .animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse
+        ..stop()
+        ..value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _opacity,
+        child: Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+        ),
+      );
+}
+
+/// The main action and its quieter partner: side by side, or stacked full
+/// width once large text would squeeze the main one down to a sliver.
+class _Actions extends StatelessWidget {
+  final Widget primary;
+  final Widget secondary;
+  const _Actions({required this.primary, required this.secondary});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Width in unscaled points: a 256-point row at 1.0× fits both, at
+        // 1.3× it does not.
+        final room =
+            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        if (room < 230) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [primary, const SizedBox(height: 8), secondary],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: primary),
+            const SizedBox(width: 10),
+            secondary,
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One fact about the session: when, how long, whether there is a door.
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _MetaChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: colors.textSecondary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

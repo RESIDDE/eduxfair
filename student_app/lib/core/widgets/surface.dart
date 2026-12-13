@@ -13,6 +13,10 @@ class SurfaceCard extends StatelessWidget {
   final double? height;
   final VoidCallback? onTap;
 
+  /// Overrides the hairline, for the rare card that carries a status in its
+  /// edge (a Space that is on air). Null keeps the theme's border.
+  final Color? borderColor;
+
   const SurfaceCard({
     super.key,
     required this.child,
@@ -21,6 +25,7 @@ class SurfaceCard extends StatelessWidget {
     this.width,
     this.height,
     this.onTap,
+    this.borderColor,
   });
 
   @override
@@ -34,7 +39,7 @@ class SurfaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: shape,
-        border: Border.all(color: context.colors.border),
+        border: Border.all(color: borderColor ?? context.colors.border),
       ),
       child: onTap == null
           ? content

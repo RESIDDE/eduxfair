@@ -1,0 +1,5 @@
+// FLUTTER_BUILD_NAME and FLUTTER_BUILD_NUMBER, so this extension carries the
+// same version as the app. Deliberately not Flutter/Debug.xcconfig: that pulls
+// in the Pods-Runner settings, which would link the app's frameworks into an
+// extension that needs none of them.
+#include "../Flutter/Generated.xcconfig"

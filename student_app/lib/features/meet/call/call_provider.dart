@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -105,6 +106,15 @@ class CallProvider extends ChangeNotifier {
 
   final _service = SupabaseService.instance;
   final _limiter = ReactionLimiter();
+
+  /// Android's foreground service for screen sharing — ScreenCaptureService.kt.
+  static const _screenCapture = MethodChannel('com.eduxfair.app/screen_capture');
+
+  static bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Android's consent dialog is up. A second tap would stack another.
+  bool _startingScreenShare = false;
 
   Room? _room;
   EventsListener<RoomEvent>? _listener;
@@ -243,6 +253,11 @@ class CallProvider extends ChangeNotifier {
           // cellular, and nine decoded streams is where one falls over.
           adaptiveStream: true,
           dynacast: true,
+          // iOS: read the frames ios/BroadcastExtension sends, which is the
+          // whole screen. Without this, LiveKit would capture only this app
+          // — a presenter sharing slides would share the call screen instead.
+          defaultScreenShareCaptureOptions:
+              ScreenShareCaptureOptions(useiOSBroadcastExtension: true),
         ),
       );
       _listener = room.createListener();
@@ -531,14 +546,69 @@ class CallProvider extends ChangeNotifier {
     }
   }
 
+  /// Starts or stops sharing this phone's screen.
+  ///
+  /// This used to be a bare setScreenShareEnabled(), which is enough in a
+  /// browser and does nothing useful on a phone — so the button looked like a
+  /// dummy. Each platform needs its own setup first:
+  ///
+  /// * Android: the system "start recording or casting?" consent, THEN a
+  ///   foreground service of type mediaProjection, THEN the capture. Android
+  ///   14 enforces that order; see ScreenCaptureService.kt.
+  /// * iOS: an app cannot capture other apps, so this opens the system
+  ///   broadcast picker for ios/BroadcastExtension and returns. LiveKit
+  ///   publishes the share by itself once the person taps Start Broadcast, and
+  ///   unpublishes it if they stop from the status bar.
   Future<void> setScreenShare(bool on) async {
+    final me = _me;
+    if (me == null) return;
+
+    if (!on) {
+      try {
+        await me.setScreenShareEnabled(false);
+      } catch (e) {
+        if (kDebugMode) debugPrint('screen share stop failed: $e');
+      }
+      await _stopCaptureService();
+      notifyListeners();
+      return;
+    }
+
+    if (_startingScreenShare) return;
+    _startingScreenShare = true;
     try {
-      await _me?.setScreenShareEnabled(on);
+      if (_isAndroid) {
+        // Declining the system dialog is a choice, not a fault: say nothing.
+        // Experimental in livekit_client, but it is the only route to
+        // flutter_webrtc's consent call without depending on flutter_webrtc
+        // directly — and LiveKit pins that package's version for us.
+        // ignore: experimental_member_use
+        if (!await Hardware.instance.requestCapturePermission()) return;
+        try {
+          await _screenCapture.invokeMethod<void>('start');
+        } catch (e) {
+          if (kDebugMode) debugPrint('screen capture service failed: $e');
+          _notify('This phone would not allow screen sharing to start.');
+          return;
+        }
+      }
+      await me.setScreenShareEnabled(true);
     } catch (e) {
+      await _stopCaptureService();
       _notify('Screen sharing did not start.');
       if (kDebugMode) debugPrint('screen share failed: $e');
+    } finally {
+      _startingScreenShare = false;
+      notifyListeners();
     }
-    notifyListeners();
+  }
+
+  /// Android only; a no-op when the service is not running.
+  Future<void> _stopCaptureService() async {
+    if (!_isAndroid) return;
+    try {
+      await _screenCapture.invokeMethod<void>('stop');
+    } catch (_) {/* nothing left to stop */}
   }
 
   Future<void> raiseHand(bool up) async {
@@ -768,6 +838,8 @@ class CallProvider extends ChangeNotifier {
     await _room?.disconnect();
     await _room?.dispose();
     _room = null;
+    // Leaving mid-share must not leave "You are sharing your screen" behind.
+    await _stopCaptureService();
   }
 
   @override

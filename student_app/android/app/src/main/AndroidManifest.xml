@@ -14,8 +14,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 
-    <!-- Staff sharing a screen from the phone: flutter_webrtc declares the
-         media-projection service, the app declares the permissions for it. -->
+    <!-- Staff sharing a screen from the phone. These permissions are for
+         ScreenCaptureService, declared below. flutter_webrtc does NOT declare
+         a media-projection service of its own, and without one Android 10+
+         refuses the capture, which is why the share button used to do nothing. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
 
@@ -51,6 +53,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Holds the foreground slot a screen share needs; captures nothing
+             itself. Started and stopped by call_provider.dart. -->
+        <service
+            android:name=".ScreenCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

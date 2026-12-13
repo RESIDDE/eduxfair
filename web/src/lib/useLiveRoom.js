@@ -33,6 +33,37 @@ async function connectRoom(grant) {
 }
 
 /**
+ * What to tell someone whose screen share did not start, or null when there is
+ * nothing to tell.
+ *
+ * `NotAllowedError` is two different things. Closing the browser's own picker
+ * is a choice, not a fault, and gets silence. But Chrome and Edge raise the
+ * same error, worded "Permission denied by system", when macOS has not given
+ * the browser screen-recording access — and then the picker never even opens,
+ * so silence reads as a dead button.
+ */
+function screenShareFailure(err) {
+  if (!window.isSecureContext) {
+    return 'Screen sharing needs a secure (https) connection to this site.';
+  }
+  if (err?.name === 'DeviceUnsupportedError' || !navigator.mediaDevices?.getDisplayMedia) {
+    return 'This browser cannot share a screen. Use Chrome, Edge, Firefox or Safari on a computer.';
+  }
+  if (err?.name === 'NotAllowedError') {
+    return /system/i.test(err.message ?? '')
+      ? 'Your computer is blocking screen sharing for this browser. On a Mac, allow it in System Settings → Privacy & Security → Screen & System Audio Recording, then restart the browser.'
+      : null;
+  }
+  if (err?.name === 'PublishTrackError') {
+    return 'You do not have permission to share your screen in this room.';
+  }
+  if (err?.name === 'NotReadableError') {
+    return 'Your screen could not be captured. Close other apps that are recording it and try again.';
+  }
+  return 'Screen sharing did not start.';
+}
+
+/**
  * Owns one LiveKit Room for the lifetime of a call screen.
  *
  * Phases rather than a pile of booleans, because the screen renders something
@@ -76,7 +107,10 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
   const notify = useCallback((text) => {
     const id = `${Date.now()}-${Math.random()}`;
     setNotices((prev) => [...prev, { id, text }]);
-    setTimeout(() => setNotices((prev) => prev.filter((n) => n.id !== id)), 4000);
+    // Long enough to read: an instruction with a settings path in it is not
+    // a four-second message.
+    const ms = Math.max(4000, text.length * 60);
+    setTimeout(() => setNotices((prev) => prev.filter((n) => n.id !== id)), ms);
   }, []);
 
   // One array of everyone, local participant first, rebuilt on every event
@@ -113,6 +147,13 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
       const next = await fetchToken({ spaceId, appointmentId });
       setGrant(next);
 
+      // One room at a time. The replacement joins under the same identity, and
+      // a predecessor left connected kept publishing until the server noticed
+      // the duplicate and threw it out.
+      const previous = roomRef.current;
+      roomRef.current = null;
+      if (previous) await previous.disconnect();
+
       if (next.admission === 'pending') return setPhase('waiting');
       if (next.admission === 'closed') return setPhase('closed');
 
@@ -126,6 +167,22 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
       setPhase('failed');
     }
   }, [spaceId, appointmentId, sync]);
+
+  /**
+   * Re-reads the grant WITHOUT touching the room.
+   *
+   * After a permission change the room is already right — LiveKit applies new
+   * permissions to the live session in place and refreshes the token itself —
+   * but the grant behind `canPublish` and `canScreenShare` is stale.
+   */
+  const refreshGrant = useCallback(async () => {
+    try {
+      const next = await fetchToken({ spaceId, appointmentId });
+      if (next?.admission === 'admitted') setGrant(next);
+    } catch {
+      // Only which buttons show is stale, and the next connect() re-reads it.
+    }
+  }, [spaceId, appointmentId]);
 
   useEffect(() => {
     if (autoConnect) connect();
@@ -160,11 +217,23 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
       }
     };
 
-    const onPermissions = () => {
-      // A permission change revokes the current token. Re-minting now beats
-      // finding out on the next reconnect, which would look like a random drop.
-      notify('Your permissions in this room changed.');
-      connect();
+    const onPermissions = (prev, participant) => {
+      // This fires for EVERY participant — including each remote one the
+      // moment they join, as their permissions go from unknown to known. It
+      // used to call connect(), which rebuilt the room whenever a student
+      // walked in: the host's camera, microphone and screen share vanished
+      // mid-presentation, and two staff on the console reconnected each other
+      // in a loop. The Flutter twin (call_provider.dart) learned this already.
+      //
+      // Only our own permissions are ours to act on, only a real change, and
+      // never with a rebuild — see refreshGrant().
+      if (participant !== room.localParticipant || !prev) return;
+      refreshGrant();
+      if (prev.canPublish !== participant.permissions?.canPublish) {
+        notify(participant.permissions?.canPublish
+          ? 'You can speak in this room now.'
+          : 'A host took back the floor.');
+      }
     };
 
     const onDisconnected = () => setPhase((p) => (p === 'live' ? 'ended' : p));
@@ -189,7 +258,7 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
       room.off(RoomEvent.ParticipantPermissionsChanged, onPermissions);
       room.off(RoomEvent.Disconnected, onDisconnected);
     };
-  }, [room, sync, notify, connect, floatReaction]);
+  }, [room, sync, notify, refreshGrant, floatReaction]);
 
   /**
    * Turns a microphone or camera on or off, and can recover from a mute a HOST
@@ -243,9 +312,8 @@ export function useLiveRoom({ spaceId, appointmentId, autoConnect = true }) {
       try {
         await room?.localParticipant?.setScreenShareEnabled(on, { audio: true });
       } catch (err) {
-        // The browser's own picker being dismissed is a DOMException, not a
-        // problem worth a red banner.
-        if (err?.name !== 'NotAllowedError') notify('Screen sharing did not start.');
+        const message = screenShareFailure(err);
+        if (message) notify(message);
       }
     },
     async raiseHand(up) {

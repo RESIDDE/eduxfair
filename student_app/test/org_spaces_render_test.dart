@@ -98,6 +98,8 @@ void main() {
     // the tab still showed its LIVE badge.
     expect(find.text('As'), findsOneWidget);
     expect(find.text('Join room'), findsOneWidget);
-    expect(find.text('End session'), findsOneWidget);
+    // "End", not "End session": the red tint and the hang-up glyph say what
+    // it ends, and the confirmation dialog spells it out before anything does.
+    expect(find.text('End'), findsOneWidget);
   });
 }

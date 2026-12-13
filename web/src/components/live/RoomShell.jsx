@@ -202,7 +202,12 @@ export function RoomShell({ spaceId, appointmentId, myProfileId, backTo, backLab
 
       <div className="flex min-h-0 flex-1">
         <main className="relative flex min-h-0 flex-1 flex-col p-3">
-          <VideoGrid participants={participants} pinnedIdentity={pinned} onPin={setPinned} />
+          <VideoGrid
+            participants={participants}
+            pinnedIdentity={pinned}
+            onPin={setPinned}
+            onStopSharing={() => actions.setScreenShare(false)}
+          />
           <ReactionsOverlay reactions={reactions} />
 
           <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 flex-col items-center gap-2">

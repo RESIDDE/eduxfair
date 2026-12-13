@@ -176,6 +176,7 @@ class _LiveView extends StatelessWidget {
                           person: pinnedPerson,
                           screen: pinnedPerson.screenTrack != null,
                           onPin: sharer != null ? null : () => call.pin(null),
+                          onStopSharing: () => call.setScreenShare(false),
                         ),
                       ),
                     if (pinnedPerson != null) const SizedBox(height: 8),

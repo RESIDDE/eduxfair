@@ -50,6 +50,12 @@ import 'package:lekkside_connect/features/discover/widgets/institution_tile.dart
 import 'package:lekkside_connect/features/social/models/post.dart';
 import 'package:lekkside_connect/features/shell/widgets/floating_nav_bar.dart';
 import 'package:lekkside_connect/features/social/widgets/post_card.dart';
+import 'package:lekkside_connect/features/institution/providers/institution_provider.dart';
+import 'package:lekkside_connect/features/institution/screens/org_spaces_screen.dart';
+import 'package:lekkside_connect/features/meet/models/space.dart';
+import 'package:lekkside_connect/features/meet/providers/spaces_provider.dart';
+
+import 'org_spaces_render_test.dart' show FakeInstitution, FakeSpaces;
 
 /// Registers a real typeface so the goldens show letters instead of boxes.
 ///
@@ -79,7 +85,33 @@ Future<bool> loadRealFont() async {
   final loader = FontLoader(goldenFont)
     ..addFont(Future.value(File(path).readAsBytesSync().buffer.asByteData()));
   await loader.load();
+  await _loadMaterialIcons();
   return true;
+}
+
+/// Without this every Icon is an empty square. The font ships with the Flutter
+/// SDK, and `flutter_tester` runs from inside it, so it is found from there.
+Future<void> _loadMaterialIcons() async {
+  final exe = Platform.resolvedExecutable;
+  final cut = exe.indexOf('/bin/cache/');
+  if (cut < 0) return;
+  final file = File('${exe.substring(0, cut)}'
+      '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (!file.existsSync()) return;
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(Future.value(file.readAsBytesSync().buffer.asByteData()));
+  await icons.load();
+}
+
+/// A button theme's own text style, in the golden font. Buttons and tabs do
+/// not read the text theme, so `textTheme.apply` alone leaves their labels as
+/// placeholder bars.
+ButtonStyle? _withGoldenFont(ButtonStyle? style) {
+  final base = style?.textStyle?.resolve(const <WidgetState>{});
+  if (style == null || base == null) return style;
+  return style.copyWith(
+    textStyle: WidgetStatePropertyAll(base.copyWith(fontFamily: goldenFont)),
+  );
 }
 
 Post fixture({
@@ -129,6 +161,22 @@ Widget frame(Widget child, ThemeData theme, {double textScale = 1.0}) =>
       theme: theme.copyWith(
         textTheme: theme.textTheme.apply(fontFamily: goldenFont),
         primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: goldenFont),
+        filledButtonTheme: FilledButtonThemeData(
+            style: _withGoldenFont(theme.filledButtonTheme.style)),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+            style: _withGoldenFont(theme.outlinedButtonTheme.style)),
+        textButtonTheme: TextButtonThemeData(
+            style: _withGoldenFont(theme.textButtonTheme.style)),
+        tabBarTheme: theme.tabBarTheme.copyWith(
+          labelStyle:
+              theme.tabBarTheme.labelStyle?.copyWith(fontFamily: goldenFont),
+          unselectedLabelStyle: theme.tabBarTheme.unselectedLabelStyle
+              ?.copyWith(fontFamily: goldenFont),
+        ),
+        appBarTheme: theme.appBarTheme.copyWith(
+          titleTextStyle:
+              theme.appBarTheme.titleTextStyle?.copyWith(fontFamily: goldenFont),
+        ),
       ),
       // copyWith, not a fresh MediaQueryData: building one from scratch zeroes
       // `size`, and anything that sizes itself against the screen — the post
@@ -584,6 +632,75 @@ void main() {
       theme: AppTheme.darkTheme,
       size: const Size(390, 420),
     );
+  });
+
+  // The institution's Spaces tab, one card in each state. Reduced motion is
+  // on, so the LIVE dot holds still — a pulsing dot never lets pumpAndSettle
+  // settle — and that path gets looked at too.
+  Widget spacesTab() {
+    final now = DateTime.now();
+    Space space(String id, String title, String status, DateTime when,
+            {String kind = 'admissions_hour',
+            String? description,
+            bool waitingRoom = false,
+            DateTime? startedAt}) =>
+        Space(
+          id: id,
+          institutionId: '5ed99fe6',
+          hostProfileId: 'h1',
+          title: title,
+          status: status,
+          kind: kind,
+          description: description,
+          requiresAdmission: waitingRoom,
+          scheduledFor: when,
+          startedAt: startedAt,
+        );
+
+    return Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SpacesProvider>(
+              create: (_) => FakeSpaces([
+                space('a', 'Expo', 'live',
+                    now.subtract(const Duration(minutes: 20)),
+                    waitingRoom: true,
+                    startedAt: now.subtract(const Duration(minutes: 12))),
+                space('b', 'Expo', 'scheduled',
+                    now.add(const Duration(minutes: 59))),
+                space('c', 'Scholarships for the 2027 intake, explained',
+                    'scheduled', now.add(const Duration(days: 3)),
+                    kind: 'scholarship_qa',
+                    description: 'Who qualifies, what the awards cover, and '
+                        'the documents to have ready before applications open.'),
+              ]),
+            ),
+            ChangeNotifierProvider<InstitutionProvider>(
+                create: (_) => FakeInstitution()),
+            ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
+          ],
+          child: const OrgSpacesScreen(),
+        ),
+      ),
+    );
+  }
+
+  // Themes are read inside the test, never at declaration: building one asks
+  // google_fonts for Inter, and outside a test zone that crashes the loader.
+  for (final name in ['dark', 'light']) {
+    testWidgets('spaces — institution cards, $name', (tester) async {
+      await shoot(tester, 'org_spaces_$name', spacesTab(),
+          theme: name == 'dark' ? AppTheme.darkTheme : AppTheme.lightTheme,
+          size: const Size(390, 820));
+    });
+  }
+
+  testWidgets('spaces — institution cards, small phone and largest text',
+      (tester) async {
+    await shoot(tester, 'org_spaces_large_text', spacesTab(),
+        theme: AppTheme.darkTheme, size: const Size(320, 1100), textScale: 2.0);
   });
 }
 
