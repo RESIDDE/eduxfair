@@ -16,7 +16,9 @@ if (!isConfigured && import.meta.env.DEV) {
 
 // The anon key is safe in a browser bundle: row-level security is what protects
 // the data. The service-role key must never appear here.
-export const supabase = createClient(SUPABASE_URL ?? '', SUPABASE_ANON_KEY ?? '', {
+// createClient throws on an empty URL, which would leave a blank page instead of
+// the ConfigurationNotice that App shows when these are missing.
+export const supabase = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_ANON_KEY || 'missing', {
   auth: { persistSession: true, autoRefreshToken: true },
 });
 
@@ -37,6 +39,8 @@ export function describeError(error) {
       return friendlyConstraint(error.message);
     case '23514':
       return friendlyConstraint(error.message);
+    case '22P02':
+      return 'Nothing here has that id. Check the link.';
     case '42501':
       return 'You do not have access to that.';
     case 'PGRST116':
@@ -54,6 +58,15 @@ export function describeError(error) {
 function friendlyConstraint(message = '') {
   if (message.includes('availability_no_overlap')) {
     return 'That time overlaps a slot you have already published.';
+  }
+  if (message.includes('fairs_date_order')) {
+    return 'The fair has to end after it starts.';
+  }
+  if (message.includes('fairs_slug')) {
+    return 'There is already a fair with that name.';
+  }
+  if (message.includes('fair_exhibitors_fair_id_institution_id')) {
+    return 'That institution already has a booth at this fair.';
   }
   if (message.includes('fair_exhibitors')) {
     return 'That booth code is already used at this fair.';

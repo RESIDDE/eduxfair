@@ -20,7 +20,7 @@ import {
   publicFileUrl, withLookups,
 } from '../../../lib/admin';
 import { decideVerification } from '../../../lib/verification';
-import { DataState, InstitutionChip, PersonChip, Prose } from './parts';
+import { DataState, InstitutionChip, PersonChip, Prose, UserLink } from './parts';
 
 /**
  * Lists shared by the person page, the institution page and the platform-wide
@@ -549,9 +549,9 @@ export function PostsList({ scope = all, scopeKey = 'all' }) {
                   </div>
                   <div className="mt-2.5"><Prose>{post.body}</Prose></div>
                   {post.link_url && (
-                    <a href={post.link_url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-accent hover:underline">
+                    <UserLink href={post.link_url} className="mt-1 block truncate text-xs">
                       {post.link_url}
-                    </a>
+                    </UserLink>
                   )}
                   {media.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">

@@ -90,3 +90,20 @@ export const isCallWindowOpen = (appointment) => {
   const now = Date.now();
   return now >= start - 10 * 60000 && now <= start + duration + 15 * 60000;
 };
+
+/**
+ * A web address typed by a user, as something safe to link to, or null.
+ *
+ * `www.example.com` gets a scheme, or the browser would look for it inside the
+ * console. Anything that is not http(s) — `javascript:` above all — is refused.
+ */
+export const webLink = (value) => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+    return /^https?:$/.test(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};

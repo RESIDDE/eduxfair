@@ -102,7 +102,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Verification lapses after 12 hours. Asking again when someone returns to
-  // the tab shows the sign-in page rather than a console of empty tables.
+  // the tab, and each minute while it stays open, shows the sign-in page rather
+  // than a console of empty tables.
   useEffect(() => {
     if (!adminVerified) return undefined;
     const recheck = async () => {
@@ -110,7 +111,11 @@ export function AuthProvider({ children }) {
       if (data === false) setAdminVerified(false);
     };
     window.addEventListener('focus', recheck);
-    return () => window.removeEventListener('focus', recheck);
+    const timer = setInterval(recheck, 60_000);
+    return () => {
+      window.removeEventListener('focus', recheck);
+      clearInterval(timer);
+    };
   }, [adminVerified]);
 
   const signOut = useCallback(async () => {

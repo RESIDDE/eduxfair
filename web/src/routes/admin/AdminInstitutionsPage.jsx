@@ -85,7 +85,9 @@ export default function AdminInstitutionsPage() {
         .select('*, institution_subscriptions(tier, seats, status)')
         .order('created_at', { ascending: false })
         .limit(200);
-      if (search.trim()) query = query.ilike('name', `%${search.trim()}%`);
+      // % and _ are wildcards in ilike, so a typed one has to be escaped.
+      const term = search.trim().replace(/[\\%_]/g, '\\$&');
+      if (term) query = query.ilike('name', `%${term}%`);
       return query;
     },
     [search],

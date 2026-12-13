@@ -770,7 +770,8 @@ export async function runAssertions(db, { red, green, dim }) {
   }
 
   await asUser(ids.s3, () => db.query(
-    `select grant_passport_share($1, $2, 'avatar gate test')`,
+    `insert into passport_shares (profile_id, institution_id, reason)
+     values ($1, $2, 'avatar gate test')`,
     [ids.s3, ids.instA]));
 
   const inboxAfter = await inboxRow();
@@ -2858,6 +2859,99 @@ export async function runAssertions(db, { red, green, dim }) {
     'select count(*) as n from posts where id = $1 and deleted_at is null', [livePost]);
   if (stillThere === 1) ok('the post anon tried to delete is still there');
   else fail('anon deletion', 'the post was removed by an unauthenticated caller');
+
+  // ------------------------------------------------------- direct API writes
+  // Each of these succeeded before …063: the row belonged to the caller, so the
+  // policy passed, and nothing looked at which columns were being written.
+  console.log('\nDirect writes round the app');
+
+  await mk('dwStaff', 'staff@dw.example',  'institution_member', 'Dw Staff');
+  await mk('dwA',     'a@dw.example',      'student',            'Dw Student A');
+  await mk('dwB',     'b@dw.example',      'student',            'Dw Student B');
+  await mk('dwKid',   'kid@dw.example',    'student',            'Dw Minor');
+  await mk('dwEdu',   'edu@dw.example',    'educator',           'Dw Educator');
+  for (const [key, dob] of [['dwB', '2000-01-01'], ['dwKid', '2014-01-01']]) {
+    await db.query(
+      `insert into student_passports (profile_id, nationality, date_of_birth)
+       values ($1, 'NG', $2)`, [ids[key], dob]);
+  }
+  const dwInst = await asUser(ids.dwStaff, async () =>
+    (await db.query(`select create_institution('Dw College', 'NG') as id`)).rows[0].id);
+  const dwProgram = (await db.query(
+    `insert into programs (institution_id, name, level, field_of_study)
+     select $1, 'Dw Programme', 'postgraduate', slug from fields_of_study limit 1
+     returning id`,
+    [dwInst])).rows[0].id;
+  const seesB = `select count(*) as n from student_passports where profile_id = '${ids.dwB}'`;
+
+  for (const [who, id] of [['anon', null], ['a user', ids.dwStaff]]) {
+    await expectDenied(`${who} cannot grant an institution someone's passport`, id,
+      `select grant_passport_share($1, $2, 'x')`, [ids.dwB, dwInst]);
+  }
+  await expectAllowed('staff may propose a meeting to an adult', ids.dwStaff,
+    `insert into appointments (student_id, institution_id) values ($1, $2)`, [ids.dwB, dwInst]);
+  await expectRows('but that does not open their passport', ids.dwStaff, seesB, 0);
+  await expectDenied('staff cannot book a meeting with a minor who has not made contact',
+    ids.dwStaff, `insert into appointments (student_id, institution_id) values ($1, $2)`,
+    [ids.dwKid, dwInst]);
+
+  const dwApp = (await asUser(ids.dwA, () => db.query(
+    `insert into applications (profile_id, institution_id, program_id, stage)
+     values ($1, $2, $3, 'submitted') returning id`, [ids.dwA, dwInst, dwProgram]))).rows[0].id;
+  await expectDenied('staff cannot re-point an application at another student', ids.dwStaff,
+    `update applications set profile_id = $1 where id = $2`, [ids.dwB, dwApp]);
+  await db.query(`update passport_shares set revoked_at = now() where profile_id = $1`, [ids.dwA]);
+  await expectAllowed('staff may still move the stage', ids.dwStaff,
+    `update applications set stage = 'under_review' where id = $1`, [dwApp]);
+  await expectRows('and that does not undo a revoked share', ids.dwStaff,
+    `select count(*) as n from passport_shares
+      where profile_id = '${ids.dwA}' and revoked_at is null`, 0);
+  await expectDenied('a student cannot create an application already at offer', ids.dwB,
+    `insert into applications (profile_id, institution_id, program_id, stage)
+     values ($1, $2, $3, 'offer')`, [ids.dwB, dwInst, dwProgram]);
+
+  await expectDenied('a student cannot attach themselves to an institution', ids.dwA,
+    `update social_profiles set kind = 'institution', institution_id = $1
+      where profile_id = $2`, [ids.instA, ids.dwA]);
+  await expectDenied('nor invent followers', ids.dwA,
+    `update social_profiles set follower_count = 9999 where profile_id = $1`, [ids.dwA]);
+  await expectAllowed('a student may still edit their bio', ids.dwA,
+    `update social_profiles set bio = 'hello' where profile_id = $1`, [ids.dwA]);
+  await expectDenied('a passport cannot be created verified', ids.dwA,
+    `insert into student_passports (profile_id, verification_status)
+     values ($1, 'verified')`, [ids.dwA]);
+  await expectDenied('an educator cannot be created verified', ids.dwEdu,
+    `insert into educators (profile_id, verification_status) values ($1, 'verified')`,
+    [ids.dwEdu]);
+  const dwDoc = (await asUser(ids.dwA, () => db.query(
+    `insert into passport_documents (profile_id, kind, storage_path, file_name)
+     values ($1, 'transcript', $2, 't.pdf') returning id`,
+    [ids.dwA, `${ids.dwA}/t.pdf`]))).rows[0].id;
+  await expectDenied('a student cannot verify their own document', ids.dwA,
+    `update passport_documents set verification_status = 'verified' where id = $1`, [dwDoc]);
+  await expectAllowed('an admin can', ids.admin,
+    `update passport_documents set verification_status = 'verified' where id = $1`, [dwDoc]);
+
+  const dwPost = (await db.query(
+    `insert into posts (author_id, body, deleted_at) values ($1, 'removed', now()) returning id`,
+    [ids.dwA])).rows[0].id;
+  await expectDenied('an author cannot restore a removed post', ids.dwA,
+    `update posts set deleted_at = null where id = $1`, [dwPost]);
+
+  const dwConv = (await asUser(ids.dwA, () => db.query(
+    `insert into conversations (student_id, institution_id) values ($1, $2) returning id`,
+    [ids.dwA, dwInst]))).rows[0].id;
+  await expectDenied('staff cannot re-point a conversation at a minor', ids.dwStaff,
+    `update conversations set student_id = $1 where id = $2`, [ids.dwKid, dwConv]);
+  await expectAllowed('a student can send a message', ids.dwA,
+    `insert into messages (conversation_id, sender_id, body) values ($1, $2, 'hi')`,
+    [dwConv, ids.dwA]);
+  await db.query(
+    `insert into account_restrictions (profile_id, kind, reason)
+     values ($1, 'read_only', 'test')`, [ids.dwA]);
+  await expectDenied('but not once restricted', ids.dwA,
+    `insert into messages (conversation_id, sender_id, body) values ($1, $2, 'hi again')`,
+    [dwConv, ids.dwA]);
 
   console.log(`\n${checked} assertions, ${failures} failed`);
   return failures;

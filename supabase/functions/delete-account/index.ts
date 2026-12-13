@@ -22,7 +22,6 @@ import { adminClient, json, preflight, requireUser } from '../_shared/deps.ts';
 /** Buckets holding things a student owns, and the column naming the path. */
 const OWNED_FILES: Array<{ bucket: string; table: string; column: string; owner: string }> = [
   { bucket: 'passport-docs', table: 'passport_documents', column: 'storage_path', owner: 'profile_id' },
-  { bucket: 'post-media', table: 'post_media', column: 'storage_path', owner: 'author_id' },
   // Attachments live on `messages` itself. This used to name a table called
   // `message_attachments`, which does not exist — the query failed inside the
   // try below, so nobody's chat attachments were ever removed.
@@ -53,18 +52,19 @@ Deno.serve(async (req) => {
   const uid = user.id;
 
   // ── 1. Storage ─────────────────────────────────────────────────────────
-  // Avatars are keyed by the user id, so they can be listed directly.
-  try {
-    const { data: avatars } = await admin.storage.from('avatars').list(uid);
-    if (avatars?.length) {
-      await admin.storage
-        .from('avatars')
-        .remove(avatars.map((f) => `${uid}/${f.name}`));
+  // Both are kept in a folder named after the user, so they can be listed
+  // directly. (`post_media` rows name a post, not a person.)
+  for (const bucket of ['avatars', 'post-media']) {
+    try {
+      const { data: files } = await admin.storage.from(bucket).list(uid, { limit: 1000 });
+      if (files?.length) {
+        await admin.storage.from(bucket).remove(files.map((f) => `${uid}/${f.name}`));
+      }
+    } catch (_) {
+      // A storage failure must not strand the account half-deleted. The row
+      // deletion below is what the guideline is actually about; orphaned bytes
+      // are a cleanup job, not a reason to refuse.
     }
-  } catch (_) {
-    // A storage failure must not strand the account half-deleted. The row
-    // deletion below is what the guideline is actually about; orphaned bytes
-    // are a cleanup job, not a reason to refuse.
   }
 
   for (const spec of OWNED_FILES) {

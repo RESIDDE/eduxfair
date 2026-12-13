@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, LogOut, Moon, Search, ShieldCheck, Sun, X } from 'lucide-react';
+import ErrorBoundary from '../../components/ErrorBoundary';
 import { AvatarRing, GlassIconButton, pillClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -184,7 +185,7 @@ export default function AdminShell() {
           </div>
 
           <div key={pathname} className="animate-enter">
-            <Outlet />
+            <ErrorBoundary><Outlet /></ErrorBoundary>
           </div>
         </main>
       </div>

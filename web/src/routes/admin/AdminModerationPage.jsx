@@ -74,8 +74,26 @@ export default function AdminModerationPage() {
         p_post_id: report.subject_id,
         p_reason: `Reported: ${REASONS[report.reason] ?? report.reason}`,
       });
-    if (rpcError) setActionError(describeError(rpcError));
-    else await reload();
+    if (rpcError) {
+      setActionError(describeError(rpcError));
+      return;
+    }
+    // remove_post closes the post's open reports itself; remove_comment does not.
+    if (report.subject_type === 'comment') {
+      const { error: closeError } = await supabase
+        .from('reports')
+        .update({
+          status: 'verified',
+          reviewer_id: profile?.id,
+          review_note: `Reported: ${REASONS[report.reason] ?? report.reason}`,
+          decided_at: new Date().toISOString(),
+        })
+        .eq('subject_type', 'comment')
+        .eq('subject_id', report.subject_id)
+        .eq('status', 'pending');
+      if (closeError) setActionError(describeError(closeError));
+    }
+    await reload();
   }
 
   if (loading && !rows) return <Loading label="Loading reports" />;

@@ -9,7 +9,7 @@ import { formatCount, formatDate, formatDateTime, formatMoney, tuitionRange } fr
 import { countryName, INSTITUTION_TIERS, STUDY_LEVELS } from '../../../lib/vocab';
 import { publicFileUrl, withLookups } from '../../../lib/admin';
 import {
-  DataState, Details, PersonChip, Pills, Prose, Section,
+  DataState, Details, PersonChip, Pills, Prose, Section, UserLink,
 } from './parts';
 import {
   ApplicationsList, ConversationsPanel, MeetingsList, PostsList,
@@ -91,7 +91,7 @@ export default function AdminInstitutionPage() {
             <div className="mt-1 text-xs text-muted">
               {[inst.city, countryName(inst.country)].filter(Boolean).join(', ')}
               {inst.website && (
-                <> · <a href={inst.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">{inst.website}</a></>
+                <> · <UserLink href={inst.website}>{inst.website}</UserLink></>
               )}
             </div>
             <div className="mt-1 text-[11px] text-subtle">
@@ -260,7 +260,7 @@ function ProspectusTab({ id }) {
                     <div className="text-[10px] font-medium text-subtle">Social links</div>
                     <div className="mt-1 flex flex-wrap gap-3 text-xs">
                       {Object.entries(data.profile.socials).map(([k, v]) => (
-                        <a key={k} href={v} target="_blank" rel="noreferrer" className="text-accent hover:underline capitalize">{k}</a>
+                        <UserLink key={k} href={v} className="capitalize">{k}</UserLink>
                       ))}
                     </div>
                   </div>

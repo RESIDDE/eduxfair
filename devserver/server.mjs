@@ -630,7 +630,13 @@ async function handleFunctions(req, res, url) {
         throw error;
       }
       const target = body.student_id ?? claims.sub;
-      const result = await asRole(claims, ({ query }) =>
+      if (target !== claims.sub) {
+        const error = new Error('you may only refresh your own matches');
+        error.status = 403;
+        throw error;
+      }
+      // As the real function does: checked above, then run with the service key.
+      const result = await asService(({ query }) =>
         query('select refresh_matches_for_student($1) as matched', [target]),
       );
       return sendJson(res, 200, {

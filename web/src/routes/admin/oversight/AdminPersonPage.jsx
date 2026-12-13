@@ -309,7 +309,7 @@ function ConnectionsTab({ id }) {
     }
     return {
       data: {
-        following: following.data, followers: followers.data, institutions,
+        following: following.data, followers: followers.data, institutions: institutions.data,
         blocks: blocks.data, mutes: mutes.data, bookmarks: bookmarks.data,
         people,
       },

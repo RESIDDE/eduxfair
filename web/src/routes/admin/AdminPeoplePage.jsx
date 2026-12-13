@@ -265,6 +265,10 @@ function RestrictDialog({ person, createdBy, onClose, onSaved }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (!reason.trim()) {
+      setError('Say why, so the person knows.');
+      return;
+    }
     setBusy(true);
     setError(null);
 
@@ -277,7 +281,7 @@ function RestrictDialog({ person, createdBy, onClose, onSaved }) {
       .insert({
         profile_id: person.id,
         kind,
-        reason: reason.trim() || null,
+        reason: reason.trim(),
         until,
         created_by: createdBy,
       });
@@ -320,6 +324,7 @@ function RestrictDialog({ person, createdBy, onClose, onSaved }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={500}
+            required
           />
         </Field>
 
