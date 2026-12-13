@@ -5,7 +5,7 @@ export function Badge({ tone = 'neutral', compact = false, pulse = false, childr
   return (
     <span
       className={`inline-flex items-center gap-1.5 w-fit rounded-full font-semibold whitespace-nowrap ${
-        compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-[12px]'
+        compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'
       } ${TONES[tone]}`}
     >
       <span className={`size-1.5 rounded-full bg-current ${pulse ? 'animate-pulse-dot' : ''}`} />

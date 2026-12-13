@@ -31,6 +31,16 @@ export const formatDate = (value) => {
   });
 };
 
+/** `13 Dec`, or `Dec 2025` once it is not this year. For narrow spots. */
+export const formatShortDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('en-GB', {
+    month: 'short', ...(thisYear ? { day: 'numeric' } : { year: 'numeric' }),
+  });
+};
+
 export const formatDateTime = (value) => {
   if (!value) return '—';
   return new Date(value).toLocaleString('en-GB', {

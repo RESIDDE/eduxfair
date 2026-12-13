@@ -110,7 +110,7 @@ export function DocumentsList({ scope = all, scopeKey = 'all', showOwner = true 
               <Tr key={doc.id}>
                 <Td>
                   <div className="font-semibold">{DOCUMENT_KINDS[doc.kind] ?? doc.kind}</div>
-                  <div className="text-[11.5px] text-subtle truncate max-w-[280px]">
+                  <div className="text-[11px] text-subtle truncate max-w-[280px]">
                     {doc.file_name} · {formatBytes(doc.size_bytes)}
                   </div>
                 </Td>
@@ -121,7 +121,7 @@ export function DocumentsList({ scope = all, scopeKey = 'all', showOwner = true 
                 <Td>
                   <StatusBadge status={doc.verification_status} compact />
                   {doc.review_note && (
-                    <div className="mt-1 text-[11.5px] text-subtle max-w-[220px]">{doc.review_note}</div>
+                    <div className="mt-1 text-[11px] text-subtle max-w-[220px]">{doc.review_note}</div>
                   )}
                 </Td>
                 <Td>
@@ -213,7 +213,7 @@ export function ApplicationsList({ scope = all, scopeKey = 'all', hide = [] }) {
                     {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     <span className="font-medium">{program?.name ?? 'General application'}</span>
                   </div>
-                  <div className="pl-5 text-[11.5px] text-subtle">
+                  <div className="text-[11px] text-subtle md:pl-5">
                     {[STUDY_LEVELS[program?.level], app.intake].filter(Boolean).join(' · ')}
                   </div>
                 </Td>
@@ -223,7 +223,7 @@ export function ApplicationsList({ scope = all, scopeKey = 'all', hide = [] }) {
               </Tr>,
               isOpen && (
                 <tr key={`${app.id}-detail`}>
-                  <td colSpan={cols} className="bg-white/[0.02] px-6 py-5">
+                  <td colSpan={cols} className="bg-ink/5 px-6 py-5">
                     <ApplicationDetail application={app} people={data.people} />
                   </td>
                 </tr>
@@ -271,28 +271,28 @@ function ApplicationDetail({ application, people }) {
     if (err) setActionError(describeError(err));
   }
 
-  if (loading && !data) return <div className="text-[13px] text-subtle">Loading…</div>;
+  if (loading && !data) return <div className="text-xs text-subtle">Loading…</div>;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div>
-        <h4 className="mb-2 text-[12px] font-bold uppercase tracking-[1px] text-subtle">Student’s note</h4>
+        <h4 className="mb-2 text-[11px] font-medium text-subtle">Student’s note</h4>
         <Prose>{application.student_note}</Prose>
         {application.assigned_to && (
-          <div className="mt-3 text-[12.5px] text-muted">
+          <div className="mt-3 text-xs text-muted">
             Assigned to <PersonChip id={application.assigned_to} person={people[application.assigned_to]} size={20} sub={null} />
           </div>
         )}
       </div>
       <div>
-        <h4 className="mb-2 text-[12px] font-bold uppercase tracking-[1px] text-subtle">History</h4>
+        <h4 className="mb-2 text-[11px] font-medium text-subtle">History</h4>
         {data.events.length === 0 ? (
-          <span className="text-[13px] text-subtle">No stage changes yet.</span>
+          <span className="text-xs text-subtle">No stage changes yet.</span>
         ) : (
           <ol className="flex flex-col gap-2">
             {data.events.map((e) => (
-              <li key={e.id} className="text-[12.5px]">
+              <li key={e.id} className="text-xs">
                 <span className="font-semibold">
                   {APPLICATION_STAGES[e.from_stage] ?? 'Created'} → {APPLICATION_STAGES[e.to_stage] ?? e.to_stage}
                 </span>
@@ -307,10 +307,10 @@ function ApplicationDetail({ application, people }) {
         )}
       </div>
       <div>
-        <h4 className="mb-2 text-[12px] font-bold uppercase tracking-[1px] text-subtle">Documents</h4>
+        <h4 className="mb-2 text-[11px] font-medium text-subtle">Documents</h4>
         {actionError && <Alert tone="error">{actionError}</Alert>}
         {data.docs.length === 0 && data.requests.length === 0 && (
-          <span className="text-[13px] text-subtle">None attached or requested.</span>
+          <span className="text-xs text-subtle">None attached or requested.</span>
         )}
         <div className="flex flex-col gap-1.5">
           {data.docs.map((d) => (
@@ -318,14 +318,14 @@ function ApplicationDetail({ application, people }) {
               key={d.id}
               type="button"
               onClick={() => open(d)}
-              className="flex items-center gap-2 text-left text-[12.5px] hover:text-accent cursor-pointer"
+              className="flex items-center gap-2 text-left text-xs hover:text-accent cursor-pointer"
             >
               <Paperclip size={13} /> {DOCUMENT_KINDS[d.kind] ?? d.kind}
               <span className="text-subtle truncate">· {d.file_name}</span>
             </button>
           ))}
           {data.requests.map((r) => (
-            <div key={r.id} className="text-[12.5px] text-muted">
+            <div key={r.id} className="text-xs text-muted">
               Requested: {DOCUMENT_KINDS[r.kind] ?? r.kind}
               {r.fulfilled_at ? ' · provided' : ' · outstanding'}
               {r.note && <span className="text-subtle"> — {r.note}</span>}
@@ -362,8 +362,8 @@ export function ConversationsPanel({ scope = all, scopeKey = 'all', initialId = 
       emptyIcon={MessageSquare}
       emptyTitle="No conversations"
     >
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <SurfaceCard className="max-h-[70vh] overflow-y-auto scrollbar-thin p-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
+        <SurfaceCard className="max-h-52 overflow-y-auto scrollbar-thin p-2 lg:max-h-[70vh]">
           {rows.map((c) => {
             const active = current?.id === c.id;
             return (
@@ -372,15 +372,15 @@ export function ConversationsPanel({ scope = all, scopeKey = 'all', initialId = 
                 type="button"
                 onClick={() => setSelected(c.id)}
                 className={`w-full rounded-tile px-3 py-2.5 text-left transition-colors cursor-pointer ${
-                  active ? 'bg-accent/12' : 'hover:bg-white/5'
+                  active ? 'bg-accent/12' : 'hover:bg-ink/5'
                 }`}
               >
-                <div className="truncate text-[13px] font-semibold">
+                <div className="truncate text-xs font-semibold">
                   {data.people[c.student_id]?.full_name ?? 'Student'}
                   <span className="font-normal text-subtle"> ↔ </span>
                   {data.institutions[c.institution_id]?.name ?? 'Institution'}
                 </div>
-                <div className="truncate text-[11.5px] text-subtle">
+                <div className="truncate text-[11px] text-subtle">
                   {c.subject || 'No subject'} · {relativeTime(c.last_message_at ?? c.created_at)}
                 </div>
               </button>
@@ -424,20 +424,20 @@ function Thread({ conversation, student, institution }) {
   const byId = Object.fromEntries(rows.map((m) => [m.id, m]));
 
   return (
-    <SurfaceCard className="flex max-h-[70vh] flex-col">
+    <SurfaceCard className="flex min-w-0 max-h-[70vh] flex-col">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
         <PersonChip id={conversation.student_id} person={student} />
         <span className="text-subtle">↔</span>
         <InstitutionChip id={conversation.institution_id} institution={institution} />
-        <span className="ml-auto text-[12px] text-subtle">
+        <span className="ml-auto text-[11px] text-subtle">
           {conversation.subject || 'No subject'} · started {formatDate(conversation.created_at)}
         </span>
       </div>
       <div className="flex-1 overflow-y-auto scrollbar-thin px-5 py-4">
         {actionError && <Alert tone="error">{actionError}</Alert>}
-        {loading && !data && <div className="text-[13px] text-subtle">Loading messages…</div>}
+        {loading && !data && <div className="text-xs text-subtle">Loading messages…</div>}
         {error && <Alert tone="error">{error}</Alert>}
-        {data && rows.length === 0 && <div className="text-[13px] text-subtle">No messages yet.</div>}
+        {data && rows.length === 0 && <div className="text-xs text-subtle">No messages yet.</div>}
         <div className="flex flex-col gap-3">
           {rows.map((m) => {
             const fromStudent = m.sender_id === conversation.student_id;
@@ -445,27 +445,27 @@ function Thread({ conversation, student, institution }) {
             const quoted = m.reply_to_id ? byId[m.reply_to_id] : null;
             return (
               <div key={m.id} className={`flex ${fromStudent ? 'justify-start' : 'justify-end'}`}>
-                <div className={`max-w-[75%] rounded-[16px] px-3.5 py-2.5 ${
+                <div className={`max-w-[88%] sm:max-w-[75%] rounded-[16px] px-3.5 py-2.5 ${
                   fromStudent ? 'bg-surface-variant' : 'bg-accent/15'
                 } ${m.deleted_at ? 'opacity-60' : ''}`}
                 >
-                  <div className="mb-1 flex items-center gap-2 text-[11px] text-subtle">
-                    <span className="font-semibold text-white/75">{sender?.full_name ?? 'Unknown'}</span>
+                  <div className="mb-1 flex items-center gap-2 text-[10px] text-subtle">
+                    <span className="font-semibold text-muted">{sender?.full_name ?? 'Unknown'}</span>
                     <span>{formatDateTime(m.created_at)}</span>
                     {m.is_forwarded && <span className="inline-flex items-center gap-0.5"><Forward size={11} /> forwarded</span>}
                   </div>
                   {quoted && (
-                    <div className="mb-1.5 flex gap-1 border-l-2 border-white/20 pl-2 text-[12px] text-subtle">
+                    <div className="mb-1.5 flex gap-1 border-l-2 border-line pl-2 text-[11px] text-subtle">
                       <CornerDownRight size={12} className="mt-0.5 shrink-0" />
                       <span className="line-clamp-2">{quoted.body || 'Attachment'}</span>
                     </div>
                   )}
-                  {m.body && <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed">{m.body}</p>}
+                  {m.body && <p className="whitespace-pre-wrap text-xs leading-relaxed">{m.body}</p>}
                   {m.attachment_path && (
                     <button
                       type="button"
                       onClick={() => openAttachment(m)}
-                      className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent hover:underline cursor-pointer"
+                      className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline cursor-pointer"
                     >
                       {m.kind === 'voice' ? <Mic size={13} /> : <Paperclip size={13} />}
                       {m.kind === 'voice'
@@ -474,7 +474,7 @@ function Thread({ conversation, student, institution }) {
                     </button>
                   )}
                   {m.deleted_at && (
-                    <div className="mt-1 text-[11px] text-error">
+                    <div className="mt-1 text-[10px] text-error">
                       Deleted {formatDateTime(m.deleted_at)}
                       {m.deleted_by && ` by ${data.people[m.deleted_by]?.full_name ?? 'someone'}`}
                     </div>
@@ -530,7 +530,7 @@ export function PostsList({ scope = all, scopeKey = 'all' }) {
           return (
             <SurfaceCard key={post.id} className={`p-4 ${post.deleted_at ? 'opacity-70' : ''}`}>
               <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 grow basis-full sm:basis-0">
                   <div className="flex flex-wrap items-center gap-2">
                     {post.institution_id ? (
                       <InstitutionChip id={post.institution_id} institution={data.institutions[post.institution_id]} />
@@ -538,18 +538,18 @@ export function PostsList({ scope = all, scopeKey = 'all' }) {
                       <PersonChip id={post.author_id} person={data.people[post.author_id]} sub="role" />
                     )}
                     {post.institution_id && (
-                      <span className="text-[11.5px] text-subtle">
+                      <span className="text-[11px] text-subtle">
                         posted by {data.people[post.author_id]?.full_name ?? 'staff'}
                       </span>
                     )}
                     <Badge compact>{POST_KINDS[post.kind] ?? post.kind}</Badge>
                     {post.deleted_at && <Badge tone="error" compact>Removed</Badge>}
                     {post.pinned_at && <Badge tone="info" compact>Pinned</Badge>}
-                    <span className="text-[11.5px] text-subtle">{formatDateTime(post.created_at)}</span>
+                    <span className="text-[11px] text-subtle">{formatDateTime(post.created_at)}</span>
                   </div>
                   <div className="mt-2.5"><Prose>{post.body}</Prose></div>
                   {post.link_url && (
-                    <a href={post.link_url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-[12.5px] text-accent hover:underline">
+                    <a href={post.link_url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-xs text-accent hover:underline">
                       {post.link_url}
                     </a>
                   )}
@@ -565,12 +565,12 @@ export function PostsList({ scope = all, scopeKey = 'all' }) {
                       })}
                     </div>
                   )}
-                  <div className="mt-2.5 flex items-center gap-4 text-[12px] text-subtle">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-subtle">
                     <span>{post.like_count} likes</span>
                     <button
                       type="button"
                       onClick={() => setOpenComments(openComments === post.id ? null : post.id)}
-                      className="hover:text-white cursor-pointer"
+                      className="hover:text-ink cursor-pointer"
                     >
                       {post.comment_count} comments {openComments === post.id ? '▴' : '▾'}
                     </button>
@@ -653,19 +653,19 @@ export function CommentsList({ scope = all, scopeKey = 'all', compact = false })
         {rows.map((c) => (
           <div
             key={c.id}
-            className={`flex items-start gap-3 rounded-tile px-3 py-2.5 ${compact ? 'bg-white/[0.03]' : 'bg-surface border border-line'} ${
-              c.parent_id ? 'ml-8' : ''
+            className={`flex items-start gap-3 rounded-tile px-3 py-2.5 ${compact ? 'bg-ink/5' : 'bg-surface border border-line'} ${
+              c.parent_id ? 'ml-4 sm:ml-8' : ''
             } ${c.deleted_at ? 'opacity-60' : ''}`}
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <PersonChip id={c.author_id} person={data.people[c.author_id]} size={22} sub={null} />
-                <span className="text-[11.5px] text-subtle">{formatDateTime(c.created_at)}</span>
+                <span className="text-[11px] text-subtle">{formatDateTime(c.created_at)}</span>
                 {c.deleted_at && <Badge tone="error" compact>Removed</Badge>}
               </div>
-              <p className="mt-1 whitespace-pre-wrap text-[13px]">{c.body}</p>
+              <p className="mt-1 whitespace-pre-wrap text-xs">{c.body}</p>
               {!compact && data.posts?.[c.post_id] && (
-                <p className="mt-1 truncate text-[11.5px] text-subtle">
+                <p className="mt-1 truncate text-[11px] text-subtle">
                   On: “{data.posts[c.post_id].body}”
                 </p>
               )}
@@ -724,7 +724,7 @@ export function MeetingsList({ scope = all, scopeKey = 'all', hide = [] }) {
             <Tr key={a.id}>
               <Td className="whitespace-nowrap">
                 <div className="font-medium">{a.scheduled_for ? formatDateTime(a.scheduled_for) : 'Not scheduled'}</div>
-                <div className="text-[11.5px] text-subtle">{a.duration_min ? `${a.duration_min} min` : ''}</div>
+                <div className="text-[11px] text-subtle">{a.duration_min ? `${a.duration_min} min` : ''}</div>
               </Td>
               {!hide.includes('student') && (
                 <Td><PersonChip id={a.student_id} person={data.people[a.student_id]} /></Td>
@@ -740,10 +740,10 @@ export function MeetingsList({ scope = all, scopeKey = 'all', hide = [] }) {
               <Td className="text-muted">
                 {a.channel?.replace('_', ' ')}
                 {data.programs[a.program_id] && (
-                  <div className="text-[11.5px] text-subtle">{data.programs[a.program_id].name}</div>
+                  <div className="text-[11px] text-subtle">{data.programs[a.program_id].name}</div>
                 )}
                 {a.student_message && (
-                  <div className="mt-1 max-w-[260px] text-[11.5px] text-subtle line-clamp-2">“{a.student_message}”</div>
+                  <div className="mt-1 max-w-[260px] text-[11px] text-subtle line-clamp-2">“{a.student_message}”</div>
                 )}
               </Td>
               <Td>
@@ -789,7 +789,7 @@ export function ReportsList({ scope = all, scopeKey = 'all' }) {
                 <Badge tone={r.reason === 'child_safety' ? 'error' : 'neutral'} compact>
                   {REPORT_REASONS[r.reason] ?? r.reason}
                 </Badge>
-                {r.note && <div className="mt-1 max-w-[260px] text-[11.5px] text-subtle">{r.note}</div>}
+                {r.note && <div className="mt-1 max-w-[260px] text-[11px] text-subtle">{r.note}</div>}
               </Td>
               <Td className="text-muted capitalize">{r.subject_type}</Td>
               <Td><PersonChip id={r.reporter_id} person={data.people[r.reporter_id]} sub={null} /></Td>

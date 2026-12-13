@@ -40,12 +40,12 @@ export function VerifiedBadge({ subject, status = 'verified' }) {
     },
     unverified: {
       icon: Info,
-      className: 'bg-surface-variant text-white/70',
+      className: 'bg-surface-variant text-muted',
       label: 'Not verified',
     },
   }[status] ?? {
     icon: Info,
-    className: 'bg-surface-variant text-white/70',
+    className: 'bg-surface-variant text-muted',
     label: 'Not verified',
   };
 
@@ -57,7 +57,7 @@ export function VerifiedBadge({ subject, status = 'verified' }) {
         type="button"
         onClick={() => setOpen(true)}
         title="What does this mean?"
-        className={`inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition-[filter] hover:brightness-110 ${look.className}`}
+        className={`inline-flex items-center gap-1.5 w-fit px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-[filter] hover:brightness-110 ${look.className}`}
       >
         <Icon size={13} strokeWidth={2.4} />
         {look.label}

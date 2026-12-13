@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { applySavedTheme } from './lib/theme';
 import './index.css';
+
+applySavedTheme();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

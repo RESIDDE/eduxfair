@@ -43,7 +43,7 @@ export default function AdminFairsPage() {
     [],
   );
 
-  if (loading) return <Loading label="Loading fairs" />;
+  if (loading && !fairs) return <Loading label="Loading fairs" />;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   const rows = fairs ?? [];
@@ -74,7 +74,7 @@ export default function AdminFairsPage() {
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="font-bold text-[16px]">{fair.name}</h2>
+                    <h2 className="font-bold text-sm">{fair.name}</h2>
                     {fair.is_active ? (
                       <Badge tone="success" compact>
                         Active
@@ -85,7 +85,7 @@ export default function AdminFairsPage() {
                       </Badge>
                     )}
                   </div>
-                  <div className="mt-1 text-[13px] text-muted">
+                  <div className="mt-1 text-xs text-muted">
                     {[fair.venue, fair.city, countryName(fair.country)]
                       .filter(Boolean)
                       .join(', ')}{' '}

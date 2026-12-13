@@ -8,10 +8,10 @@
 
 /** Badge colours per tone. `live` is the accent, for things needing attention now. */
 export const TONES = {
-  neutral: 'bg-surface-variant text-white/80',
+  neutral: 'bg-surface-variant text-muted',
   warning: 'bg-warning-bg text-warning',
   info: 'bg-info-bg text-info',
-  live: 'bg-accent/12 text-accent',
+  live: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
   success: 'bg-success-bg text-success',
   error: 'bg-error-bg text-error',
 };

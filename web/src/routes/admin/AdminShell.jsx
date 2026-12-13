@@ -1,64 +1,50 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Building2,
-  CalendarClock,
-  ChartNoAxesColumn,
-  FileStack,
-  FileText,
-  Flag,
-  LayoutDashboard,
-  LogOut,
-  MessagesSquare,
-  Newspaper,
-  QrCode,
-  Radio,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, LogOut, Moon, Search, ShieldCheck, Sun, X } from 'lucide-react';
+import { AvatarRing, GlassIconButton, pillClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { initials } from '../../lib/format';
+import { supabase } from '../../lib/supabase';
+import { useTheme } from '../../lib/theme';
 
-// Grouped, because a flat list of eight stops being scannable and these answer
-// three different questions: what needs me now, who is on the platform, and how
-// is it going. The order is the order of a shift — the queues first.
+// Five tabs, because thirteen do not scan. Each holds the pages that answer one
+// question — what needs me, who is here, what are they doing — and those pages
+// appear as pills beside the title once you are inside it.
 const NAV = [
+  { label: 'Overview', pages: [{ to: '/admin', label: 'Overview' }] },
   {
-    section: 'Today',
-    items: [
-      { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
-      { to: '/admin/verification', label: 'Verification queue', icon: ShieldCheck },
-      { to: '/admin/moderation', label: 'Reports', icon: Flag },
+    label: 'Review',
+    pages: [
+      { to: '/admin/verification', label: 'Verification' },
+      { to: '/admin/moderation', label: 'Reports' },
     ],
   },
   {
-    section: 'The platform',
-    items: [
-      { to: '/admin/people', label: 'People', icon: Users },
-      { to: '/admin/institutions', label: 'Institutions', icon: Building2 },
-      { to: '/admin/spaces', label: 'Live Spaces', icon: Radio },
-      { to: '/admin/fairs', label: 'Fairs', icon: QrCode },
+    label: 'Platform',
+    pages: [
+      { to: '/admin/people', label: 'People' },
+      { to: '/admin/institutions', label: 'Institutions' },
+      { to: '/admin/spaces', label: 'Live Spaces' },
+      { to: '/admin/fairs', label: 'Fairs' },
     ],
   },
   {
-    // Everything that happens on the platform, across every account — the
-    // same lists the person and institution pages show, unfiltered.
-    section: 'Activity',
-    items: [
-      { to: '/admin/posts', label: 'Posts & comments', icon: Newspaper },
-      { to: '/admin/messages', label: 'Messages', icon: MessagesSquare },
-      { to: '/admin/applications', label: 'Applications', icon: FileStack },
-      { to: '/admin/documents', label: 'Documents', icon: FileText },
-      { to: '/admin/meetings', label: 'Meetings', icon: CalendarClock },
+    // Everything that happens, across every account — the same lists the person
+    // and institution pages show, unfiltered.
+    label: 'Activity',
+    pages: [
+      { to: '/admin/posts', label: 'Posts' },
+      { to: '/admin/messages', label: 'Messages' },
+      { to: '/admin/applications', label: 'Applications' },
+      { to: '/admin/documents', label: 'Documents' },
+      { to: '/admin/meetings', label: 'Meetings' },
     ],
   },
-  {
-    section: 'Insight',
-    items: [
-      { to: '/admin/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
-    ],
-  },
+  { label: 'Analytics', pages: [{ to: '/admin/analytics', label: 'Analytics' }] },
 ];
+
+/** A detail page belongs to its list: /admin/people/123 is under People. */
+const isPageActive = (to, pathname) =>
+  pathname === to || (to !== '/admin' && pathname.startsWith(`${to}/`));
 
 const TITLES = {
   '/admin': 'Overview',
@@ -109,104 +95,149 @@ export default function AdminShell() {
   const { profile, signOut } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [dark, toggleTheme] = useTheme();
+  const waiting = useWaitingCount(pathname);
 
-  // On every page but the Overview, which is the top of the console.
-  const showBack = pathname !== '/admin' || hasEarlierPage();
+  const section = NAV.find((s) => s.pages.some((p) => isPageActive(p.to, pathname))) ?? NAV[0];
+  const isOverview = pathname === '/admin';
 
   // Back to where you came from — a report, a conversation, a list — rather
-  // than to a fixed parent, which is what the old in-page links did. Up a
-  // level only when there is nowhere to go back to: a bookmark, a pasted
-  // link, or the first page after signing in.
+  // than to a fixed parent. Up a level only when there is nowhere to go back
+  // to: a bookmark, a pasted link, or the first page after signing in.
   function goBack() {
     if (hasEarlierPage()) navigate(-1);
     else navigate(parentOf(pathname));
   }
 
   return (
-    <div className="aurora h-full flex">
-      <nav className="w-[232px] shrink-0 flex flex-col border-r border-line/60 py-6">
-        <div className="px-5 flex items-center gap-3">
-          <img
-            src="/logo.png"
-            alt="Eduxfair"
-            className="size-10 rounded-tile object-contain bg-white p-0.5 shrink-0 shadow-sm"
-          />
-          <div className="min-w-0">
-            <div className="font-bold leading-tight">Eduxfair</div>
-            <div className="text-[12px] text-subtle">Super admin</div>
-          </div>
-        </div>
+    <div className="h-full overflow-y-auto overflow-x-hidden scrollbar-thin bg-panel">
+      <div className="min-h-full w-full p-4 sm:p-6 lg:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line/70 pb-4 sm:pb-6">
+          <Link
+            to="/admin"
+            className="flex items-center gap-2 rounded-full border border-line/70 bg-field py-1.5 pl-1.5 pr-3.5 shadow-sm"
+          >
+            <img src="/logo.png" alt="" className="size-7 rounded-full bg-white object-contain p-0.5" />
+            <span className="text-sm font-bold tracking-tight">Eduxfair</span>
+          </Link>
 
-        <div className="mt-7 flex flex-col gap-5 px-3 overflow-y-auto scrollbar-thin">
-          {NAV.map(({ section, items }) => (
-            <div key={section} className="flex flex-col gap-1">
-              <div className="px-3 pb-1 text-[10.5px] font-bold uppercase tracking-[1.1px] text-subtle">
-                {section}
-              </div>
-              {items.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 h-10 rounded-tile text-[13.5px] font-medium transition-colors ${
-                      isActive
-                        ? 'bg-accent/12 text-accent'
-                        : 'text-muted hover:text-white hover:bg-white/5'
-                    }`
-                  }
-                >
-                  <Icon size={17} strokeWidth={2.1} />
-                  {label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </div>
+          <nav
+            aria-label="Sections"
+            className="order-last flex w-full items-center overflow-x-auto scrollbar-none rounded-full border border-line/60 bg-surface-variant p-1 text-xs font-medium sm:text-sm lg:order-none lg:w-auto"
+          >
+            {NAV.map((item) => (
+              <Link
+                key={item.label}
+                to={item.pages[0].to}
+                aria-current={item === section ? 'true' : undefined}
+                className={`flex-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-center sm:px-4 transition-colors duration-200 ${
+                  item === section
+                    ? 'bg-surface font-semibold text-ink shadow-sm'
+                    : 'text-subtle hover:text-ink'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
 
-        <div className="mt-auto px-3 pt-6">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="size-8 rounded-full bg-surface-variant grid place-items-center text-[12px] font-bold shrink-0">
-              {initials(profile?.full_name)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-medium truncate">
-                {profile?.full_name || 'Admin'}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={signOut}
-              title="Sign out"
-              className="text-muted hover:text-error cursor-pointer transition-colors"
+          <div className="flex items-center gap-0.5 sm:gap-1.5">
+            <AccountSearch />
+            <GlassIconButton
+              icon={dark ? Sun : Moon}
+              label={dark ? 'Use light mode' : 'Use dark mode'}
+              onClick={toggleTheme}
+            />
+            <GlassIconButton icon={LogOut} label="Sign out" onClick={signOut} />
+            <Link to={`/admin/people/${profile?.id}`} aria-label="Your account">
+              <AvatarRing name={profile?.full_name} src={profile?.avatar_url} size={34} title={profile?.full_name} />
+            </Link>
+            <Link
+              to="/admin/verification"
+              className="ml-1 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3 text-xs sm:px-4 font-medium text-white shadow-md shadow-indigo-500/25 transition-[background-color,transform] hover:bg-brand-strong active:scale-95 sm:text-sm"
             >
-              <LogOut size={16} strokeWidth={2.1} />
-            </button>
+              <ShieldCheck size={14} strokeWidth={2.5} />
+              <span className="max-sm:sr-only">Review queue</span>
+              {waiting > 0 && <span className="tabular-nums">({waiting})</span>}
+            </Link>
           </div>
-        </div>
-      </nav>
-
-      <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <header className="px-8 pt-7 pb-5 shrink-0 flex items-center gap-3">
-          {showBack && (
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label="Back"
-              title="Back"
-              className="-ml-2 grid size-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-white/8 hover:text-white active:scale-95 cursor-pointer"
-            >
-              <ArrowLeft size={20} strokeWidth={2.2} />
-            </button>
-          )}
-          <h1 className="text-[24px] font-bold leading-tight">
-            {titleFor(pathname)}
-          </h1>
         </header>
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-8 pb-8">
-          <Outlet />
-        </div>
-      </main>
+
+        <main className="mt-4 sm:mt-6">
+          <div className={isOverview ? 'sr-only' : 'mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center'}>
+            <div className="flex items-center gap-1.5">
+              {!isOverview && <GlassIconButton icon={ArrowLeft} label="Back" onClick={goBack} className="-ml-2" />}
+              <h1 className="text-lg font-bold tracking-tight">{titleFor(pathname)}</h1>
+            </div>
+            {section.pages.length > 1 && (
+              <nav aria-label={section.label} className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                {section.pages.map((page) => {
+                  const active = isPageActive(page.to, pathname);
+                  return (
+                    <Link key={page.to} to={page.to} aria-current={active ? 'page' : undefined} className={pillClass(active)}>
+                      {page.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
+
+          <div key={pathname} className="animate-enter">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
+  );
+}
+
+/** Verification requests waiting, refreshed as you move around the console. */
+function useWaitingCount(pathname) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('verifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending')
+      .then((result) => { if (active && !result.error) setCount(result.count ?? 0); });
+    return () => { active = false; };
+  }, [pathname]);
+  return count;
+}
+
+/** Finds an account from anywhere: opens People with the search filled in. */
+function AccountSearch() {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState('');
+
+  if (!open) return <GlassIconButton icon={Search} label="Search accounts" onClick={() => setOpen(true)} />;
+
+  const close = () => { setOpen(false); setTerm(''); };
+  return (
+    <form
+      className="relative flex items-center"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (term.trim()) navigate(`/admin/people?q=${encodeURIComponent(term.trim())}`);
+        close();
+      }}
+    >
+      <Search size={14} className="pointer-events-none absolute left-2.5 text-subtle" />
+      <input
+        autoFocus
+        value={term}
+        onChange={(event) => setTerm(event.target.value)}
+        onKeyDown={(event) => event.key === 'Escape' && close()}
+        placeholder="Search accounts…"
+        aria-label="Search accounts"
+        className="h-8 w-44 rounded-full border border-line bg-field pl-8 pr-7 text-xs outline-none focus:ring-2 focus:ring-brand sm:w-52"
+      />
+      <button type="button" onClick={close} aria-label="Close search" className="absolute right-2 cursor-pointer text-subtle hover:text-ink">
+        <X size={14} />
+      </button>
+    </form>
   );
 }

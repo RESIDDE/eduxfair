@@ -16,7 +16,7 @@ export function Dialog({ title, eyebrow, onClose, footer, as: Tag = 'div', width
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[300] flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-fade"
+      className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm animate-fade"
       onClick={onClose}
     >
       <Tag
@@ -25,19 +25,19 @@ export function Dialog({ title, eyebrow, onClose, footer, as: Tag = 'div', width
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${width} max-h-full overflow-y-auto scrollbar-thin flex flex-col gap-5 p-6 rounded-dialog border border-white/12 bg-[rgb(21_21_21/0.94)] shadow-float animate-enter`}
+        className={`w-full ${width} max-h-full overflow-y-auto scrollbar-thin flex flex-col gap-5 p-4 sm:p-6 rounded-dialog border border-line bg-surface shadow-float animate-enter`}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-line">
           <div className="min-w-0">
             {eyebrow && (
-              <div className="text-[11px] font-bold uppercase tracking-[1.2px] text-accent-light mb-1">{eyebrow}</div>
+              <div className="text-[11px] font-medium text-subtle mb-0.5">{eyebrow}</div>
             )}
-            <h3 className="text-[20px] font-extrabold tracking-[-0.3px] text-white">{title}</h3>
+            <h3 className="text-base font-bold text-ink">{title}</h3>
           </div>
-          <GlassIconButton icon={X} label="Close" size={36} onClick={onClose} />
+          <GlassIconButton icon={X} label="Close" size={28} onClick={onClose} />
         </div>
         {children}
-        {footer && <div className="flex flex-wrap justify-end gap-3 pt-1">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 pt-1">{footer}</div>}
       </Tag>
     </div>,
     document.body,

@@ -6,20 +6,20 @@ import { useElementSize } from './hooks';
 export function StatsStrip({ items, className = '' }) {
   return (
     <SurfaceCard
-      className={`grid py-[18px] shrink-0 ${className}`}
+      className={`grid py-4 shrink-0 ${className}`}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item, i) => (
         <div
           key={item.label}
-          className={`relative flex flex-col items-center gap-1 px-4 text-center min-w-0 ${
-            i > 0 ? 'before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-8 before:w-px before:bg-white/8' : ''
+          className={`relative flex flex-col items-center gap-1 px-2 text-center min-w-0 ${
+            i > 0 ? 'before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-8 before:w-px before:bg-line' : ''
           }`}
         >
-          <div className={`text-[24px] font-extrabold leading-tight tabular-nums truncate max-w-full ${item.tone ?? 'text-white'}`}>
+          <div className={`text-lg font-bold leading-tight tabular-nums truncate max-w-full ${item.tone ?? 'text-ink'}`}>
             {item.value}
           </div>
-          <div className="text-[12px] text-white/50 truncate max-w-full">{item.label}</div>
+          <div className="text-[11px] text-muted truncate max-w-full">{item.label}</div>
         </div>
       ))}
     </SurfaceCard>
@@ -36,7 +36,7 @@ export function HeroStats({ label, value, pills, className = '' }) {
 
   return (
     <div className={`flex flex-col items-center text-center ${className}`}>
-      <p className="text-[15px] font-semibold text-white/80">{label}</p>
+      <p className="text-sm font-semibold text-muted">{label}</p>
       <div className="gradient-hero-text text-[80px] font-extrabold leading-[1.1] tracking-[-2px] tabular-nums">
         {value}
       </div>
@@ -64,10 +64,10 @@ function StatPill({ icon: Icon, value, label, progress }) {
         className="glass [--rim:none] relative inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full"
       >
         <ProgressRim {...size} progress={progress} />
-        <Icon size={18} strokeWidth={2.2} className="text-accent-light" />
-        <span className="text-[20px] font-bold leading-none text-white tabular-nums">{value}</span>
+        <Icon size={18} strokeWidth={2.2} className="text-accent" />
+        <span className="text-lg font-bold leading-none text-ink tabular-nums">{value}</span>
       </div>
-      <span className="mt-2.5 text-[13px] font-semibold text-white/90 truncate max-w-full">{label}</span>
+      <span className="mt-2.5 text-xs font-semibold text-muted truncate max-w-full">{label}</span>
     </div>
   );
 }
@@ -153,7 +153,7 @@ export function SegmentProgressBar({ total, filled, error = false }) {
   return (
     <div className="flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={filled}>
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`h-[5px] flex-1 rounded-[3px] ${i < filled ? lit : 'bg-white/10'}`} />
+        <span key={i} className={`h-[5px] flex-1 rounded-[3px] ${i < filled ? lit : 'bg-ink/5'}`} />
       ))}
     </div>
   );

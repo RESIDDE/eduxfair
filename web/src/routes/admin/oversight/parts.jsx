@@ -27,8 +27,8 @@ export function PersonChip({ id, person, size = 26, sub = 'email' }) {
     >
       <Avatar name={name} src={person?.avatar_url} size={size} />
       <span className="min-w-0">
-        <span className="block truncate text-[13px] font-semibold">{name}</span>
-        {detail && <span className="block truncate text-[11.5px] text-subtle">{detail}</span>}
+        <span className="block truncate text-xs font-semibold">{name}</span>
+        {detail && <span className="block truncate text-[11px] text-subtle">{detail}</span>}
       </span>
     </Link>
   );
@@ -45,7 +45,7 @@ export function InstitutionChip({ id, institution, size = 26 }) {
       className="inline-flex min-w-0 items-center gap-2 hover:text-accent transition-colors"
     >
       <Avatar name={name} src={institution?.logo_url} size={size} className="rounded-[8px]" />
-      <span className="truncate text-[13px] font-semibold">{name}</span>
+      <span className="truncate text-xs font-semibold">{name}</span>
     </Link>
   );
 }
@@ -68,7 +68,7 @@ export function Section({ title, count, action, className = '', children }) {
     <SurfaceCard className={`p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="text-[14px] font-bold">
+          <h3 className="text-sm font-bold">
             {title}
             {count != null && <span className="ml-1.5 font-medium text-subtle">{count}</span>}
           </h3>
@@ -86,8 +86,8 @@ export function Details({ items }) {
     <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 2xl:grid-cols-3">
       {items.filter(Boolean).map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">{label}</dt>
-          <dd className="mt-0.5 break-words text-[13.5px]">
+          <dt className="text-[10px] font-medium text-subtle">{label}</dt>
+          <dd className="mt-0.5 break-words text-xs">
             {value === null || value === undefined || value === '' ? (
               <span className="text-subtle">—</span>
             ) : value}
@@ -112,5 +112,5 @@ export function Pills({ values, empty = '—' }) {
 /** Paragraph text that keeps the author's line breaks. */
 export function Prose({ children }) {
   if (!children) return <span className="text-subtle">—</span>;
-  return <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-white/85">{children}</p>;
+  return <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">{children}</p>;
 }

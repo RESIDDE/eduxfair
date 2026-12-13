@@ -57,7 +57,7 @@ export default function AdminSpacesPage() {
     await reload();
   }
 
-  if (loading) return <Loading label="Loading sessions" />;
+  if (loading && !rows) return <Loading label="Loading sessions" />;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   const spaces = rows ?? [];
@@ -77,7 +77,7 @@ export default function AdminSpacesPage() {
             { value: 'all', label: 'All' },
           ]}
         />
-        <span className="text-[13px] text-subtle">
+        <span className="text-xs text-subtle">
           {spaces.length} session{spaces.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -107,7 +107,7 @@ export default function AdminSpacesPage() {
                     )}
                   </div>
 
-                  <div className="mt-1 text-[12.5px] text-muted">
+                  <div className="mt-1 text-xs text-muted">
                     {space.institutions?.name}
                     {space.institutions?.verification_status !== 'verified' && (
                       <span className="text-warning">
@@ -117,7 +117,7 @@ export default function AdminSpacesPage() {
                     {' '}· {KINDS[space.kind] ?? space.kind}
                   </div>
 
-                  <div className="mt-0.5 text-[11.5px] text-subtle">
+                  <div className="mt-0.5 text-[11px] text-subtle">
                     {formatDateTime(space.scheduled_for)} · {space.duration_min} min ·
                     cap {space.max_participants}
                     {space.started_at && ` · started ${formatDateTime(space.started_at)}`}
@@ -125,7 +125,7 @@ export default function AdminSpacesPage() {
                   </div>
 
                   {space.description && (
-                    <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+                    <p className="mt-2 text-xs leading-relaxed text-muted">
                       {space.description}
                     </p>
                   )}
@@ -176,7 +176,7 @@ export default function AdminSpacesPage() {
             </>
           }
         >
-          <p className="text-[13.5px] leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             “{ending.title}” is marked ended and everyone is disconnected. The
             institution is not asked first, and the decision is recorded against
             your account in the session's moderation log.
@@ -223,7 +223,7 @@ function InspectDialog({ space, onClose }) {
         <Loading label="Reading the room" />
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Tile icon={Users} label="joined" value={people.filter((p) => p.joined_at).length} />
             <Tile
               icon={Hand}
@@ -239,17 +239,17 @@ function InspectDialog({ space, onClose }) {
           </div>
 
           <div>
-            <h4 className="mb-2 text-[12px] font-bold uppercase tracking-[1px] text-subtle">
+            <h4 className="mb-2 text-[11px] font-medium text-subtle">
               Moderation log
             </h4>
             {(data?.events ?? []).length === 0 ? (
-              <p className="text-[13px] text-subtle">Nothing was moderated.</p>
+              <p className="text-xs text-subtle">Nothing was moderated.</p>
             ) : (
               <div className="flex flex-col gap-1.5">
                 {data.events.map((e) => (
                   <div
                     key={e.id}
-                    className="flex flex-wrap items-center gap-2 rounded-tile bg-surface-variant px-3 py-2 text-[12.5px]"
+                    className="flex flex-wrap items-center gap-2 rounded-tile bg-surface-variant px-3 py-2 text-xs"
                   >
                     <Badge tone="neutral" compact>{e.action.replace('_', ' ')}</Badge>
                     <span className="text-subtle">{formatDateTime(e.created_at)}</span>
@@ -269,8 +269,8 @@ function Tile({ icon: Icon, label, value }) {
   return (
     <div className="rounded-tile bg-surface-variant p-3">
       <Icon size={14} className="text-subtle" />
-      <div className="mt-1.5 text-[20px] font-extrabold leading-none">{value}</div>
-      <div className="mt-1 text-[11px] text-subtle">{label}</div>
+      <div className="mt-1.5 text-lg font-extrabold leading-none">{value}</div>
+      <div className="mt-1 text-[10px] text-subtle">{label}</div>
     </div>
   );
 }

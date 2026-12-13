@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase, describeError } from './supabase';
 
 /**
@@ -13,17 +13,23 @@ export function useQuery(queryFn, deps = []) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const latest = useRef(0);
+
   const run = useCallback(async () => {
+    // Only the newest request may answer: typing in a search sends several, and
+    // they can come back out of order.
+    const request = ++latest.current;
     setLoading(true);
     setError(null);
     try {
       const { data: rows, error: queryError } = await queryFn(supabase);
+      if (request !== latest.current) return;
       if (queryError) throw queryError;
       setData(rows);
     } catch (err) {
-      setError(describeError(err));
+      if (request === latest.current) setError(describeError(err));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   // queryFn is recreated per render by design; deps are what actually matter.
   // eslint-disable-next-line react-hooks/exhaustive-deps

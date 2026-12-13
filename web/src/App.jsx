@@ -43,7 +43,7 @@ import AdminInstitutionsPage from './routes/admin/AdminInstitutionsPage';
 import AdminAnalyticsPage from './routes/admin/AdminAnalyticsPage';
 
 export default function App() {
-  const { loading, session, isAdmin } = useAuth();
+  const { loading, session, isAdmin, adminVerified } = useAuth();
 
   if (!isConfigured) return <ConfigurationNotice />;
 
@@ -69,6 +69,10 @@ export default function App() {
   // Anyone who is not an admin — a student, or institution staff who used to
   // sign in here before this became the admin console.
   if (!isAdmin) return <NotAnAdmin />;
+
+  // Signed in some other way, or more than 12 hours ago. The address stays put,
+  // so signing in again returns them to the page they were on.
+  if (!adminVerified) return <SignInPage />;
 
   return (
     <Routes>
@@ -103,8 +107,8 @@ function NotAnAdmin() {
 
   return (
     <div className="aurora h-full grid place-items-center px-6">
-      <div className="max-w-md text-center">
-        <h1 className="text-2xl font-bold">This is the super admin console</h1>
+      <div className="panel p-6 sm:p-8 max-w-md text-center">
+        <h1 className="text-lg font-bold tracking-tight">This is the super admin console</h1>
         <p className="mt-3 leading-relaxed text-muted">
           {profile?.full_name ? `${profile.full_name}, your` : 'Your'} account is
           not an administrator. Students and institutions use the Eduxfair
@@ -113,7 +117,7 @@ function NotAnAdmin() {
         <button
           type="button"
           onClick={signOut}
-          className="mt-6 h-11 cursor-pointer rounded-full gradient-accent px-6 font-semibold text-on-accent transition-[filter] hover:brightness-110"
+          className="mt-6 h-9 cursor-pointer rounded-full bg-brand px-4 text-sm font-medium text-white hover:bg-brand-strong"
         >
           Sign out
         </button>

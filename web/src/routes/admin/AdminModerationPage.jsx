@@ -78,7 +78,7 @@ export default function AdminModerationPage() {
     else await reload();
   }
 
-  if (loading) return <Loading label="Loading reports" />;
+  if (loading && !rows) return <Loading label="Loading reports" />;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   // Child safety first, then oldest first — a queue that buries the urgent
@@ -104,7 +104,7 @@ export default function AdminModerationPage() {
             { value: 'all', label: 'All' },
           ]}
         />
-        <span className="text-[13px] text-subtle">
+        <span className="text-xs text-subtle">
           {queue.length} report{queue.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -133,7 +133,7 @@ export default function AdminModerationPage() {
                     >
                       {REASONS[report.reason] ?? report.reason}
                     </Badge>
-                    <span className="text-[13px] font-semibold">
+                    <span className="text-xs font-semibold">
                       {SUBJECTS[report.subject_type] ?? report.subject_type}
                     </span>
                     {report.status !== 'pending' && (
@@ -147,7 +147,7 @@ export default function AdminModerationPage() {
                   </div>
 
                   {report.note && (
-                    <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                    <p className="mt-2 text-xs leading-relaxed text-muted">
                       “{report.note}”
                     </p>
                   )}
@@ -157,15 +157,15 @@ export default function AdminModerationPage() {
                     <ReportedConversation report={report} />
                   )}
 
-                  <div className="mt-1.5 font-mono text-[11px] text-subtle">
+                  <div className="mt-1.5 font-mono text-[10px] text-subtle">
                     {report.subject_type}:{report.subject_id}
                   </div>
-                  <div className="mt-0.5 text-[11.5px] text-subtle">
+                  <div className="mt-0.5 text-[11px] text-subtle">
                     Reported {formatDateTime(report.created_at)}
                     {report.decided_at && ` · decided ${formatDateTime(report.decided_at)}`}
                   </div>
                   {report.review_note && (
-                    <div className="mt-1 text-[12px] text-muted">
+                    <div className="mt-1 text-[11px] text-muted">
                       Note: {report.review_note}
                     </div>
                   )}
@@ -263,7 +263,7 @@ function ResolveDialog({ report, outcome, reviewerId, onClose, onSaved }) {
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[13px] leading-relaxed text-muted">
+        <p className="text-xs leading-relaxed text-muted">
           {actioned
             ? 'Say what was done. Removing the content is a separate button — this records the decision.'
             : 'Say why this needed nothing. The reporter does not see this note; the next admin does.'}
@@ -306,15 +306,15 @@ function ReportedConversation({ report }) {
     return { data: { conversationId: message.conversation_id, message, sender }, error: null };
   }, [report.id]);
 
-  if (loading) return <div className="mt-2 text-[12px] text-subtle">Loading the message…</div>;
+  if (loading) return <div className="mt-2 text-[11px] text-subtle">Loading the message…</div>;
   if (!data?.conversationId) {
-    return <div className="mt-2 text-[12px] text-subtle">The message no longer exists.</div>;
+    return <div className="mt-2 text-[11px] text-subtle">The message no longer exists.</div>;
   }
   return (
     <div className="mt-2 flex flex-col gap-1.5">
       {data.message && (
-        <div className="rounded-tile bg-white/[0.04] px-3 py-2 text-[13px]">
-          <div className="mb-0.5 text-[11.5px] text-subtle">
+        <div className="rounded-tile bg-ink/5 px-3 py-2 text-xs">
+          <div className="mb-0.5 text-[11px] text-subtle">
             {data.sender ? (
               <Link to={`/admin/people/${data.sender.id}`} className="hover:text-accent">
                 {data.sender.full_name || data.sender.email}
@@ -330,7 +330,7 @@ function ReportedConversation({ report }) {
       )}
       <Link
         to={`/admin/messages?conversation=${data.conversationId}`}
-        className="w-fit text-[12.5px] font-semibold text-accent hover:underline"
+        className="w-fit text-xs font-semibold text-accent hover:underline"
       >
         Open the whole conversation →
       </Link>

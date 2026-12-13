@@ -75,7 +75,7 @@ export default function AdminPersonPage() {
           <Avatar name={person.full_name} src={person.avatar_url} size={64} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[20px] font-bold">{person.full_name || 'Unnamed'}</h2>
+              <h2 className="text-lg font-bold">{person.full_name || 'Unnamed'}</h2>
               <Badge tone={person.role === 'admin' ? 'live' : 'neutral'} compact>{roleLabel(person.role)}</Badge>
               {person.is_restricted && (
                 <Badge tone="error" compact>
@@ -85,13 +85,13 @@ export default function AdminPersonPage() {
               {person.is_minor && <Badge tone="warning" compact>Minor</Badge>}
               {!person.email_confirmed && <Badge tone="warning" compact>Email unconfirmed</Badge>}
             </div>
-            <div className="mt-1 text-[13px] text-muted">
+            <div className="mt-1 text-xs text-muted">
               {person.email}
               {person.handle && <> · @{person.handle}</>}
               {person.country && <> · {countryName(person.country)}</>}
             </div>
             {person.institution_id && (
-              <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-subtle">
+              <div className="mt-1.5 flex items-center gap-2 text-xs text-subtle">
                 {person.member_role === 'owner' ? 'Owner of' : 'Staff at'}
                 <InstitutionChip id={person.institution_id} institution={{ name: person.institution_name }} size={20} />
               </div>
@@ -103,7 +103,7 @@ export default function AdminPersonPage() {
       <SegmentedControl value={tab} onChange={setTab} options={tabs} />
 
       {tab === 'overview' && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Section title="Account">
             <Details items={[
               ['Email', person.email],
@@ -113,7 +113,7 @@ export default function AdminPersonPage() {
               ['Joined', formatDateTime(person.created_at)],
               ['Last signed in', person.last_sign_in_at ? formatDateTime(person.last_sign_in_at) : 'Never'],
               ['Role', roleLabel(person.role)],
-              ['Account id', <code key="id" className="text-[11.5px] text-subtle">{person.id}</code>],
+              ['Account id', <code key="id" className="text-[11px] text-subtle">{person.id}</code>],
               person.is_restricted && ['Restriction', `${person.restriction_kind?.replace('_', ' ')}${
                 person.restriction_until ? ` until ${formatDate(person.restriction_until)}` : ''}${
                 person.restriction_reason ? ` — ${person.restriction_reason}` : ''}`],
@@ -133,18 +133,18 @@ export default function AdminPersonPage() {
                 ]}
                 />
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">Bio</div>
+                  <div className="text-[10px] font-medium text-subtle">Bio</div>
                   <Prose>{social.bio}</Prose>
                 </div>
               </div>
             ) : (
-              <span className="text-[13px] text-subtle">No public profile (no handle).</span>
+              <span className="text-xs text-subtle">No public profile (no handle).</span>
             )}
           </Section>
           {isStaff && person.institution_id && (
             <Section title="Institution" className="xl:col-span-2">
               <InstitutionChip id={person.institution_id} institution={{ name: person.institution_name }} />
-              <p className="mt-2 text-[12.5px] text-subtle">
+              <p className="mt-2 text-xs text-subtle">
                 Their institution’s prospectus, programmes, team, applications and inbox are on its page.
               </p>
             </Section>
@@ -203,7 +203,7 @@ function PassportTab({ id }) {
   return (
     <DataState loading={loading && !data} error={error}>
       {data && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Section
             title="Education Passport"
             action={data.passport && <StatusBadge status={data.passport.verification_status} compact />}
@@ -233,22 +233,22 @@ function PassportTab({ id }) {
                 ]}
                 />
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">About them</div>
+                  <div className="text-[10px] font-medium text-subtle">About them</div>
                   <Prose>{data.passport.bio}</Prose>
                 </div>
               </div>
             ) : (
-              <span className="text-[13px] text-subtle">They have not started a passport.</span>
+              <span className="text-xs text-subtle">They have not started a passport.</span>
             )}
           </Section>
 
           <Section title="Who they shared it with" count={data.shares.rows.length}>
-            {data.shares.rows.length === 0 && <span className="text-[13px] text-subtle">Nobody yet.</span>}
+            {data.shares.rows.length === 0 && <span className="text-xs text-subtle">Nobody yet.</span>}
             <div className="flex flex-col gap-2.5">
               {data.shares.rows.map((s) => (
                 <div key={s.id} className="flex items-center justify-between gap-3">
                   <InstitutionChip id={s.institution_id} institution={data.shares.institutions[s.institution_id]} />
-                  <span className="text-[12px] text-subtle text-right">
+                  <span className="text-[11px] text-subtle text-right">
                     {s.reason && <>{s.reason} · </>}
                     {formatDate(s.granted_at)}
                     {s.revoked_at && <span className="text-error"> · revoked {formatDate(s.revoked_at)}</span>}
@@ -259,12 +259,12 @@ function PassportTab({ id }) {
           </Section>
 
           <Section title="Programmes they saved or asked about" count={data.interests.rows.length}>
-            {data.interests.rows.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.interests.rows.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2">
               {data.interests.rows.map((i) => (
-                <div key={i.id} className="flex items-center justify-between gap-3 text-[13px]">
+                <div key={i.id} className="flex items-center justify-between gap-3 text-xs">
                   <span>{data.interests.programs[i.program_id]?.name ?? 'A programme'}</span>
-                  <span className="text-[12px] text-subtle">
+                  <span className="text-[11px] text-subtle">
                     {i.kind === 'requested_info' ? 'Asked for info' : 'Saved'} · {formatDate(i.created_at)}
                   </span>
                 </div>
@@ -320,11 +320,11 @@ function ConnectionsTab({ id }) {
   return (
     <DataState loading={loading && !data} error={error}>
       {data && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <PeopleSection icon={Users} title="Follows" ids={data.following.map((f) => f.followee_id)} people={data.people} />
           <PeopleSection icon={Users} title="Followed by" ids={data.followers.map((f) => f.follower_id)} people={data.people} />
           <Section title="Institutions they follow" count={data.institutions.rows.length}>
-            {data.institutions.rows.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.institutions.rows.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2">
               {data.institutions.rows.map((f) => (
                 <InstitutionChip key={f.institution_id} id={f.institution_id} institution={data.institutions.institutions[f.institution_id]} />
@@ -332,7 +332,7 @@ function ConnectionsTab({ id }) {
             </div>
           </Section>
           <Section title="Blocks" count={data.blocks.length}>
-            {data.blocks.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.blocks.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2">
               {data.blocks.map((b) => {
                 const theyBlocked = b.blocker_id === id;
@@ -340,7 +340,7 @@ function ConnectionsTab({ id }) {
                 return (
                   <div key={`${b.blocker_id}-${b.blocked_id}`} className="flex items-center justify-between gap-3">
                     <PersonChip id={other} person={data.people[other]} />
-                    <span className="flex items-center gap-1 text-[12px] text-subtle">
+                    <span className="flex items-center gap-1 text-[11px] text-subtle">
                       <Ban size={12} /> {theyBlocked ? 'blocked by this account' : 'has blocked this account'}
                     </span>
                   </div>
@@ -350,7 +350,7 @@ function ConnectionsTab({ id }) {
           </Section>
           <PeopleSection icon={VolumeX} title="Muted" ids={data.mutes.map((m) => m.muted_id)} people={data.people} />
           <Section title="Saved posts" count={data.bookmarks.length}>
-            <span className="flex items-center gap-1.5 text-[13px] text-muted">
+            <span className="flex items-center gap-1.5 text-xs text-muted">
               <BookmarkCheck size={14} /> {data.bookmarks.length} post{data.bookmarks.length === 1 ? '' : 's'} saved
             </span>
           </Section>
@@ -363,7 +363,7 @@ function ConnectionsTab({ id }) {
 function PeopleSection({ title, ids, people }) {
   return (
     <Section title={title} count={ids.length}>
-      {ids.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+      {ids.length === 0 && <span className="text-xs text-subtle">None.</span>}
       <div className="flex max-h-[360px] flex-col gap-2 overflow-y-auto scrollbar-thin">
         {ids.map((pid) => <PersonChip key={pid} id={pid} person={people[pid]} />)}
       </div>
@@ -385,10 +385,10 @@ function SafetyTab({ id }) {
     <div className="flex flex-col gap-5">
       <Section title="Restrictions history">
         <DataState loading={loading && !data} error={error}>
-          {data && data.rows.length === 0 && <span className="text-[13px] text-subtle">Never restricted.</span>}
+          {data && data.rows.length === 0 && <span className="text-xs text-subtle">Never restricted.</span>}
           <div className="flex flex-col gap-2">
             {data?.rows.map((r) => (
-              <div key={r.id} className="text-[13px]">
+              <div key={r.id} className="text-xs">
                 <span className="font-semibold capitalize">{r.kind.replace('_', ' ')}</span>
                 <span className="text-subtle">
                   {' '}· {formatDateTime(r.created_at)}
@@ -403,11 +403,11 @@ function SafetyTab({ id }) {
         </DataState>
       </Section>
       <div>
-        <h3 className="mb-2 text-[14px] font-bold">Reports about this account</h3>
+        <h3 className="mb-2 text-sm font-bold">Reports about this account</h3>
         <ReportsList scope={(q) => q.eq('subject_type', 'profile').eq('subject_id', id)} scopeKey={`about:${id}`} />
       </div>
       <div>
-        <h3 className="mb-2 text-[14px] font-bold">Reports they made</h3>
+        <h3 className="mb-2 text-sm font-bold">Reports they made</h3>
         <ReportsList scope={(q) => q.eq('reporter_id', id)} scopeKey={`by:${id}`} />
       </div>
     </div>

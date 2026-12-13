@@ -19,3 +19,7 @@ export { Badge, StatusBadge } from './StatusBadge';
 export { FlatChip, IconTile, SurfaceCard } from './SurfaceCard';
 export { EmptyRow, TableCard, Td, Th, Tr } from './Table';
 export { useSlidingIndicator } from './hooks';
+export {
+  AvatarRing, CardAction, CardGrid, DualBar, EntityCard, FILLS, FilterPills, Insight,
+  pillClass, SplitBar, Widget,
+} from './Widgets';

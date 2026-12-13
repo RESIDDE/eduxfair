@@ -1,20 +1,21 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Building2, Flag, ShieldCheck, ShieldX, Users } from 'lucide-react';
 import {
-  Building2, Flag, GraduationCap, Radio, ShieldCheck, ShieldX, Users,
-} from 'lucide-react';
-import {
-  Alert, Badge, EmptyState, Loading, SurfaceCard,
+  Alert, Badge, CardGrid, DualBar, EmptyState, EntityCard, FilterPills, Insight,
+  Loading, SplitBar, StatsStrip, Widget,
 } from '../../components/ui';
 import { useQuery } from '../../lib/hooks';
-import { formatDateTime } from '../../lib/format';
+import { formatCount, formatDate, formatShortDate } from '../../lib/format';
+import { countryName } from '../../lib/vocab';
+import { PersonCard, passportProgress } from './PersonCard';
 
 /**
- * What needs an admin today, then the size of the platform.
+ * Who is new, beside what needs an admin.
  *
- * In that order on purpose. A dashboard that opens on totals tells you the
- * platform is alive; this one opens on the four queues that are nobody else's
- * job, because an unverified institution and an unread report are both things
- * only this console can clear.
+ * The four queues lead the sidebar because they are nobody else's job: an
+ * unverified institution and an unread report are both things only this
+ * console can clear. Totals come after them.
  *
  * Counts use a head-only select so the database returns the number without
  * shipping the rows — the same approach AdminAnalyticsPage takes.
@@ -26,8 +27,8 @@ export default function AdminOverviewPage() {
 
     const [
       pendingVerifications, openReports, unverifiedInstitutions, restricted,
-      students, institutions, staff, programs, applications, liveSpaces,
-      scheduledSpaces,
+      students, institutions, staff, educators, admins, programs, applications,
+      liveSpaces, scheduledSpaces,
     ] = await Promise.all([
       head('verifications', (q) => q.eq('status', 'pending')),
       head('reports', (q) => q.eq('status', 'pending')),
@@ -36,6 +37,8 @@ export default function AdminOverviewPage() {
       head('profiles', (q) => q.eq('role', 'student')),
       head('institutions'),
       head('profiles', (q) => q.eq('role', 'institution_member')),
+      head('profiles', (q) => q.eq('role', 'educator')),
+      head('profiles', (q) => q.eq('role', 'admin')),
       head('programs', (q) => q.eq('is_active', true)),
       head('applications'),
       head('spaces', (q) => q.eq('status', 'live')),
@@ -44,8 +47,8 @@ export default function AdminOverviewPage() {
 
     const firstError = [
       pendingVerifications, openReports, unverifiedInstitutions, restricted,
-      students, institutions, staff, programs, applications, liveSpaces,
-      scheduledSpaces,
+      students, institutions, staff, educators, admins, programs, applications,
+      liveSpaces, scheduledSpaces,
     ].find((r) => r.error);
     if (firstError) return { data: null, error: firstError.error };
 
@@ -58,6 +61,8 @@ export default function AdminOverviewPage() {
         students: students.count ?? 0,
         institutions: institutions.count ?? 0,
         staff: staff.count ?? 0,
+        educators: educators.count ?? 0,
+        admins: admins.count ?? 0,
         programs: programs.count ?? 0,
         applications: applications.count ?? 0,
         liveSpaces: liveSpaces.count ?? 0,
@@ -67,145 +72,192 @@ export default function AdminOverviewPage() {
     };
   }, []);
 
-  // The newest institutions, because a brand-new one is usually the thing an
-  // admin is about to be asked about.
-  const { data: recent } = useQuery(
+  if (loading && !data) return <Loading label="Reading the platform" />;
+  if (error) return <Alert tone="error">{error}</Alert>;
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <NewestAccounts counts={data} />
+        <NewestInstitutions />
+      </div>
+
+      <aside className="flex min-w-0 flex-col gap-4">
+        <NeedsYou data={data} />
+
+        <Widget title="Institution verification" to="/admin/institutions">
+          <DualBar
+            done={data.institutions - data.unverifiedInstitutions}
+            doneLabel="Verified"
+            open={data.unverifiedInstitutions}
+            openLabel="Not yet verified"
+          />
+        </Widget>
+
+        <Widget title="Who is on the platform" to="/admin/people">
+          <SplitBar
+            parts={[
+              { label: 'Students', value: data.students },
+              { label: 'Staff', value: data.staff },
+              { label: 'Educators', value: data.educators },
+              { label: 'Admins', value: data.admins },
+            ]}
+          />
+          {data.unverifiedInstitutions > 0 && (
+            <Insight className="mt-3.5">
+              {data.unverifiedInstitutions === 1
+                ? '1 institution is'
+                : `${data.unverifiedInstitutions} institutions are`}{' '}
+              not verified yet. Every Space they run gets a waiting room until
+              they are.
+            </Insight>
+          )}
+        </Widget>
+
+        <StatsStrip
+          items={[
+            { label: 'Applications', value: formatCount(data.applications) },
+            { label: 'Programs', value: formatCount(data.programs) },
+            { label: 'Live now', value: formatCount(data.liveSpaces) },
+            { label: 'Scheduled', value: formatCount(data.scheduledSpaces) },
+          ]}
+        />
+      </aside>
+    </div>
+  );
+}
+
+/** The four queues, and a way to reach any one account. */
+function NeedsYou({ data }) {
+  const navigate = useNavigate();
+  const [term, setTerm] = useState('');
+  const queues = [
+    { to: '/admin/verification', icon: ShieldCheck, label: 'Verification requests', value: data.pendingVerifications, tint: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
+    { to: '/admin/moderation', icon: Flag, label: 'Open reports', value: data.openReports, tint: 'bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300' },
+    { to: '/admin/institutions', icon: Building2, label: 'Unverified institutions', value: data.unverifiedInstitutions, tint: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300' },
+    { to: '/admin/people', icon: ShieldX, label: 'Restricted accounts', value: data.restricted, tint: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' },
+  ];
+
+  return (
+    <Widget title="What needs you">
+      <div className="flex flex-wrap gap-2">
+        {queues.map((q) => (
+          <Link
+            key={q.to}
+            to={q.to}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-field px-3 py-1.5 text-xs font-medium transition-[background-color,transform] hover:bg-surface-variant active:scale-95"
+          >
+            <span className={`grid size-4 place-items-center rounded-full ${q.tint}`}><q.icon size={10} /></span>
+            {q.label}
+            <span className={`font-bold tabular-nums ${q.value > 0 ? '' : 'text-subtle'}`}>{q.value}</span>
+          </Link>
+        ))}
+      </div>
+      <form
+        className="relative mt-3 flex items-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (term.trim()) navigate(`/admin/people?q=${encodeURIComponent(term.trim())}`);
+        }}
+      >
+        <input
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          placeholder="Find an account by name or email…"
+          aria-label="Find an account"
+          className="w-full rounded-xl border border-line bg-field py-2.5 pl-3.5 pr-10 text-xs outline-none placeholder:text-subtle focus:ring-2 focus:ring-brand"
+        />
+        <button type="submit" aria-label="Search" className="absolute right-2.5 cursor-pointer rounded-md p-1 text-subtle hover:text-accent">
+          <ArrowRight size={16} />
+        </button>
+      </form>
+    </Widget>
+  );
+}
+
+function NewestAccounts({ counts }) {
+  const [role, setRole] = useState('all');
+  const { data, loading, error } = useQuery(async (client) => {
+    let query = client.from('admin_people').select('*').order('created_at', { ascending: false });
+    if (role !== 'all') query = query.eq('role', role);
+    const { data: people, error: peopleError } = await query.limit(12);
+    if (peopleError) return { data: null, error: peopleError };
+    return { data: { people, progress: await passportProgress(client, people) }, error: null };
+  }, [role]);
+
+  return (
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <h2 className="text-lg font-bold tracking-tight">Newest accounts</h2>
+        <FilterPills
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: 'all', label: 'Everyone' },
+            { value: 'student', label: 'Students', count: counts.students },
+            { value: 'institution_member', label: 'Staff', count: counts.staff },
+            { value: 'educator', label: 'Educators', count: counts.educators },
+          ]}
+        />
+      </div>
+      {error && <Alert tone="error">{error}</Alert>}
+      {loading && !data && <Loading label="Loading accounts" />}
+      {data?.people.length === 0 && <EmptyState icon={Users} title="No accounts here yet" />}
+      {data?.people.length > 0 && (
+        <CardGrid>
+          {data.people.map((person) => (
+            <PersonCard key={person.id} person={person} completeness={data.progress[person.id]} />
+          ))}
+        </CardGrid>
+      )}
+    </section>
+  );
+}
+
+// A brand-new institution is usually the thing an admin is about to be asked about.
+function NewestInstitutions() {
+  const { data: recent, error } = useQuery(
     (client) => client
       .from('institutions')
-      .select('id, name, country, kind, verification_status, created_at')
+      .select('id, name, logo_url, country, kind, verification_status, created_at')
       .order('created_at', { ascending: false })
       .limit(6),
     [],
   );
 
-  if (loading) return <Loading label="Reading the platform" />;
-  if (error) return <Alert tone="error">{error}</Alert>;
-
-  const queues = [
-    {
-      to: '/admin/verification',
-      icon: ShieldCheck,
-      label: 'Waiting for review',
-      value: data.pendingVerifications,
-      hint: 'Verification requests',
-    },
-    {
-      to: '/admin/moderation',
-      icon: Flag,
-      label: 'Open reports',
-      value: data.openReports,
-      hint: 'Reported content and accounts',
-    },
-    {
-      to: '/admin/institutions',
-      icon: Building2,
-      label: 'Not yet verified',
-      value: data.unverifiedInstitutions,
-      hint: 'Every Space they run gets a waiting room',
-    },
-    {
-      to: '/admin/people',
-      icon: ShieldX,
-      label: 'Restricted accounts',
-      value: data.restricted,
-      hint: 'Suspended or read-only',
-    },
-  ];
-
   return (
-    <div className="flex flex-col gap-6 pb-4">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[13px] font-bold uppercase tracking-[1px] text-subtle">
-          Needs you
-        </h2>
-        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-          {queues.map((q) => (
-            <Link key={q.to} to={q.to}>
-              <SurfaceCard className="h-full p-4 transition-colors hover:bg-surface-variant">
-                <div className="flex items-start justify-between gap-3">
-                  <q.icon
-                    size={18}
-                    className={q.value > 0 ? 'text-accent' : 'text-subtle'}
-                    strokeWidth={2.1}
-                  />
-                  {q.value > 0 && <Badge tone="warning" compact pulse>Open</Badge>}
-                </div>
-                <div className="mt-3 text-[30px] font-extrabold leading-none tracking-[-1px]">
-                  {q.value}
-                </div>
-                <div className="mt-1.5 text-[13px] font-semibold">{q.label}</div>
-                <div className="mt-0.5 text-[12px] leading-snug text-subtle">{q.hint}</div>
-              </SurfaceCard>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[13px] font-bold uppercase tracking-[1px] text-subtle">
-          The platform
-        </h2>
-        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-          <Stat icon={Users} label="Students" value={data.students} />
-          <Stat icon={Building2} label="Institutions" value={data.institutions} />
-          <Stat icon={Users} label="Institution staff" value={data.staff} />
-          <Stat icon={GraduationCap} label="Active programs" value={data.programs} />
-          <Stat icon={GraduationCap} label="Applications" value={data.applications} />
-          <Stat
-            icon={Radio}
-            label="Spaces"
-            value={data.liveSpaces + data.scheduledSpaces}
-            note={data.liveSpaces > 0 ? `${data.liveSpaces} live now` : 'none live'}
-          />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[13px] font-bold uppercase tracking-[1px] text-subtle">
-          Newest institutions
-        </h2>
-        {(recent ?? []).length === 0 ? (
-          <EmptyState
-            icon={Building2}
-            title="No institutions yet"
-            subtitle="They appear here as they sign themselves up."
-          />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {(recent ?? []).map((inst) => (
-              <Link key={inst.id} to="/admin/institutions">
-                <SurfaceCard className="flex flex-wrap items-center gap-3 p-3.5 transition-colors hover:bg-surface-variant">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-semibold">{inst.name}</div>
-                    <div className="text-[12px] capitalize text-subtle">
-                      {inst.kind} · {inst.country} · joined {formatDateTime(inst.created_at)}
-                    </div>
-                  </div>
-                  <Badge
-                    tone={inst.verification_status === 'verified' ? 'success' : 'warning'}
-                    compact
-                  >
-                    {inst.verification_status}
-                  </Badge>
-                </SurfaceCard>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function Stat({ icon: Icon, label, value, note }) {
-  return (
-    <SurfaceCard className="p-4">
-      <Icon size={16} className="text-subtle" strokeWidth={2.1} />
-      <div className="mt-2.5 text-[26px] font-extrabold leading-none tracking-[-0.8px]">
-        {value}
-      </div>
-      <div className="mt-1 text-[12.5px] text-muted">{label}</div>
-      {note && <div className="mt-0.5 text-[11.5px] text-subtle">{note}</div>}
-    </SurfaceCard>
+    <section className="flex flex-col gap-5">
+      <h2 className="text-lg font-bold tracking-tight">Newest institutions</h2>
+      {error && <Alert tone="error">{error}</Alert>}
+      {recent?.length === 0 && (
+        <EmptyState
+          icon={Building2}
+          title="No institutions yet"
+          subtitle="They appear here as they sign themselves up."
+        />
+      )}
+      {recent?.length > 0 && (
+        <CardGrid>
+          {recent.map((inst) => {
+            const verified = inst.verification_status === 'verified';
+            return (
+              <EntityCard
+                key={inst.id}
+                to={`/admin/institutions/${inst.id}`}
+                name={inst.name}
+                src={inst.logo_url}
+                sub={[inst.kind?.replace(/_/g, ' '), countryName(inst.country)].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase())}
+                ring={{ tone: verified ? 'green' : 'amber' }}
+                badges={!verified && <Badge tone="warning" compact>{inst.verification_status}</Badge>}
+                facts={[
+                  ['Verified', verified ? 'Yes' : 'No'],
+                  ['Joined', formatShortDate(inst.created_at), formatDate(inst.created_at)],
+                ]}
+              />
+            );
+          })}
+        </CardGrid>
+      )}
+    </section>
   );
 }

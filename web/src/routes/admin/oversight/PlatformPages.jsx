@@ -38,7 +38,7 @@ export function AdminMessagesPage() {
   const [params] = useSearchParams();
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <p className="text-[13px] text-muted">
+      <p className="text-xs text-muted">
         Every conversation between a student and an institution, newest first —
         including messages the sender later deleted, and their attachments.
       </p>

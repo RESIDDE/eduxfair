@@ -3,6 +3,15 @@ import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
+/** Calls the admin-login-code Edge Function. A failure has `error`, a message. */
+async function adminLogin(body, fallback) {
+  const { data, error } = await supabase.functions.invoke('admin-login-code', { body });
+  if (!error && data?.ok) return data;
+  // On a non-2xx the function's own explanation is in the response body.
+  const reply = data ?? (await error?.context?.json?.().catch(() => null));
+  return { error: reply?.error ?? fallback };
+}
+
 /**
  * Session, profile and institution membership.
  *
@@ -16,24 +25,29 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [memberships, setMemberships] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Whether the DATABASE treats this session as an admin: the role, plus a sign-in by emailed code.
+  const [adminVerified, setAdminVerified] = useState(false);
 
   const loadProfile = useCallback(async (userId) => {
     if (!userId) {
       setProfile(null);
       setMemberships([]);
+      setAdminVerified(false);
       return;
     }
 
-    const [{ data: profileRow }, { data: memberRows }] = await Promise.all([
+    const [{ data: profileRow }, { data: memberRows }, { data: verified }] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase
         .from('institution_members')
         .select('institution_id, member_role, institutions(*)')
         .eq('profile_id', userId),
+      supabase.rpc('is_admin'),
     ]);
 
     setProfile(profileRow ?? null);
     setMemberships(memberRows ?? []);
+    setAdminVerified(verified === true);
   }, []);
 
   useEffect(() => {
@@ -47,10 +61,17 @@ export function AuthProvider({ children }) {
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange(
-      async (_event, nextSession) => {
-        if (!active) return;
-        setSession(nextSession);
-        await loadProfile(nextSession?.user?.id);
+      (event, nextSession) => {
+        // getSession() above already covers the restored session.
+        if (!active || event === 'INITIAL_SESSION') return;
+        // Deferred because supabase-js holds its auth lock during this
+        // callback, and the queries in loadProfile need that lock. The session
+        // is set last, so the router never sees one without its role and tells
+        // an admin they are not one.
+        setTimeout(async () => {
+          await loadProfile(nextSession?.user?.id);
+          if (active) setSession(nextSession);
+        }, 0);
       },
     );
 
@@ -60,38 +81,43 @@ export function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
-  const signIn = useCallback(async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    return error;
+  /** Emails a sign-in code. Returns `{ challenge }`, or `{ error }`. */
+  const sendAdminCode = useCallback(
+    (email) => adminLogin(
+      { action: 'send', email: email.trim() },
+      'The code could not be sent. Please try again.',
+    ),
+    [],
+  );
+
+  /** Signs in. Returns a message on failure, null on success. */
+  const verifyAdminCode = useCallback(async (challenge, code) => {
+    const { session: opened, error } = await adminLogin(
+      { action: 'verify', challenge, code },
+      'The code could not be checked. Please try again.',
+    );
+    if (error) return error;
+    const { error: sessionError } = await supabase.auth.setSession(opened);
+    return sessionError ? 'Could not sign you in. Please request a new code.' : null;
   }, []);
 
-  const signUp = useCallback(
-    async (email, password, fullName) => {
-      const { data, error } = await supabase.functions.invoke('send-auth-email', {
-        body: {
-          action: 'signup',
-          email: email.trim(),
-          password,
-          fullName: fullName.trim(),
-          role: 'institution_member',
-        },
-      });
-      if (error) return error;
-      if (data?.ok !== true) {
-        return new Error(data?.error ?? 'Could not create account');
-      }
-      return signIn(email, password);
-    },
-    [signIn],
-  );
+  // Verification lapses after 12 hours. Asking again when someone returns to
+  // the tab shows the sign-in page rather than a console of empty tables.
+  useEffect(() => {
+    if (!adminVerified) return undefined;
+    const recheck = async () => {
+      const { data } = await supabase.rpc('is_admin');
+      if (data === false) setAdminVerified(false);
+    };
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [adminVerified]);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setProfile(null);
     setMemberships([]);
+    setAdminVerified(false);
   }, []);
 
   const value = useMemo(() => {
@@ -106,17 +132,19 @@ export function AuthProvider({ children }) {
       loading,
       role: profile?.role ?? null,
       isAdmin: profile?.role === 'admin',
+      adminVerified,
+      sendAdminCode,
+      verifyAdminCode,
       isInstitution: profile?.role === 'institution_member',
       memberships,
       institution: membership?.institutions ?? null,
       institutionId: membership?.institution_id ?? null,
       isOwner: membership?.member_role === 'owner',
       refresh: () => loadProfile(session?.user?.id),
-      signIn,
-      signUp,
       signOut,
     };
-  }, [session, profile, memberships, loading, loadProfile, signIn, signUp, signOut]);
+  }, [session, profile, memberships, loading, adminVerified, loadProfile, sendAdminCode,
+    verifyAdminCode, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

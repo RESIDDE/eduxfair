@@ -1,52 +1,52 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Design tokens for the Lekkside Connect consoles.
+ * Design tokens for the admin console.
  *
- * Black is the canvas and X's blue (#1D9BF0) is the action colour, the same
- * value the Flutter app uses so the two products cannot drift. The accent
- * does not invert between themes; only the canvas does. Surfaces step up off
- * true black so institution logos and document thumbnails keep their edges
- * against them.
+ * A white panel on a lavender canvas, slate text, one indigo action colour and
+ * pastel data fills. Light is the default; `.dark` on <html> (lib/theme.js)
+ * swaps the values below, so components name a role — `bg-surface`,
+ * `text-ink` — and never a literal, and both themes come for free.
  *
- * `--color-muted` and `--color-subtle` are the same grey on purpose: X draws
- * one secondary tone, not a ladder of them, and two near-identical greys only
- * ever disagreed about which was which.
+ * `muted` and `subtle` sit a step darker than slate-400: this console prints
+ * them at 10-11px, where slate-400 on white is too faint to read.
  */
 @theme {
-  --color-canvas: #000000;
-  --color-surface: #16181C;
-  --color-surface-variant: #202327;
-  --color-line: #2F3336;
-  --color-accent: #1D9BF0;
-  --color-on-accent: #FFFFFF;
-  --color-accent-light: #8ECDF8;
-  --color-muted: #71767B;
-  --color-subtle: #71767B;
+  --color-canvas: #EDEAF7;
+  --color-panel: rgb(255 255 255 / 0.95);
+  --color-surface: #FFFFFF;
+  --color-surface-variant: #F1F5F9;
+  --color-field: #F8FAFC;
+  --color-line: #E2E8F0;
+  --color-ink: #1E293B;
+  --color-muted: #475569;
+  --color-subtle: #64748B;
 
-  --color-success: #34D399;
-  --color-success-bg: #0C2B22;
-  --color-warning: #FBBF24;
-  --color-warning-bg: #2E2410;
-  --color-error: #F87171;
-  --color-error-bg: #2E1313;
-  --color-info: #1D9BF0;
-  --color-info-bg: #0B2638;
+  --color-brand: #5B6BF0;
+  --color-brand-strong: #4C5CE6;
+  --color-on-accent: #FFFFFF;
+  --color-accent: #4F46E5;
+
+  --color-success: #047857;
+  --color-success-bg: #ECFDF5;
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-error: #E11D48;
+  --color-error-bg: #FFF1F2;
+  --color-info: #0369A1;
+  --color-info-bg: #F0F9FF;
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
-  --radius-tile: 14px;
-  --radius-card: 24px;
-  --radius-dialog: 28px;
-  --radius-sheet: 32px;
+  --radius-tile: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 16px;
+  --radius-sheet: 24px;
 
-  --shadow-glow: 0 4px 14px rgb(0 0 0 / 0.55);
-  --shadow-glow-lg: 0 6px 23px rgb(0 0 0 / 0.65);
-  --shadow-glow-error: 0 4px 18px rgb(248 113 113 / 0.35);
-  --shadow-float: 0 24px 60px rgb(0 0 0 / 0.6);
-
-  --spacing-rail: 84px;
-  --spacing-drawer: 440px;
+  --shadow-panel: 0 24px 64px rgb(79 70 229 / 0.07);
+  --shadow-float: 0 25px 50px -12px rgb(15 23 42 / 0.25);
 
   --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
 
@@ -69,21 +69,45 @@
 }
 
 @layer base {
+  .dark {
+    --color-canvas: #0A0B14;
+    --color-panel: rgb(17 18 34 / 0.95);
+    --color-surface: #0F172A;
+    --color-surface-variant: #1E293B;
+    --color-field: #1A2438;
+    --color-line: #263349;
+    --color-ink: #F1F5F9;
+    --color-muted: #CBD5E1;
+    --color-subtle: #94A3B8;
+    --color-accent: #A5B4FC;
+    --color-success: #6EE7B7;
+    --color-success-bg: #06302A;
+    --color-warning: #FCD34D;
+    --color-warning-bg: #3A2608;
+    --color-error: #FDA4AF;
+    --color-error-bg: #42101E;
+    --color-info: #7DD3FC;
+    --color-info-bg: #0A2C44;
+    --shadow-panel: 0 24px 64px rgb(0 0 0 / 0.5);
+  }
+
   html {
-    color-scheme: dark;
+    color-scheme: light;
     @apply bg-canvas;
+
+    &.dark { color-scheme: dark; }
   }
 
   html, body, #root {
-    @apply h-full w-full overflow-hidden text-white font-sans text-[14px] antialiased;
+    @apply h-full w-full overflow-hidden text-ink font-sans text-sm antialiased;
   }
 
   ::selection {
-    background: rgb(107 140 255 / 0.35);
+    background: rgb(91 107 240 / 0.25);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent-light);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }
@@ -113,20 +137,41 @@
   }
 }
 
-/* Soft glow across the top of the canvas */
+/* The canvas: lavender under a faint grid of dots */
 @utility aurora {
-  background:
-    radial-gradient(ellipse 55% 32% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
-    linear-gradient(180deg, #202327 0%, #0E1012 22%, #000000 45%);
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(rgb(129 140 248 / 0.4) 1px, transparent 1px);
+  background-size: 24px 24px;
+
+  &:where(.dark, .dark *) {
+    background-image: radial-gradient(rgb(129 140 248 / 0.2) 1px, transparent 1px);
+  }
+}
+
+/* The one sheet everything sits on */
+@utility panel {
+  background: var(--color-panel);
+  border: 1px solid #E5E1F9;
+  border-radius: 24px;
+  box-shadow: var(--shadow-panel);
+
+  &:where(.dark, .dark *) { border-color: rgb(30 41 59 / 0.8); }
 }
 
 @utility gradient-accent {
-  background-image: linear-gradient(135deg, #1D9BF0, #1A8CD8);
+  background-color: var(--color-brand);
+}
+
+/* Diagonal hatching: the part of a bar that is not settled yet */
+@utility hatched {
+  background-color: var(--color-surface-variant);
+  background-image: repeating-linear-gradient(
+    -45deg, rgb(100 116 139 / 0.22) 0 2px, transparent 2px 7px);
 }
 
 /* Hero numbers: white fading to the accent */
 @utility gradient-hero-text {
-  background-image: linear-gradient(180deg, #FFFFFF, #71767B);
+  background-image: linear-gradient(180deg, var(--color-ink), var(--color-subtle));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -147,6 +192,50 @@
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 6px; }
+
+/* Tables: a real table from 768px up, a list of labelled cards below it. */
+@media (width >= 48rem) {
+  .stack-table { min-width: var(--table-min); }
+}
+@media (width < 48rem) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td { display: block; }
+
+  .stack-table thead { display: none; }
+  .stack-table tr { padding: 10px 14px; }
+
+  .stack-table td[data-label] {
+    /* Label on the left; however many lines the cell holds stack on the right. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: end;
+    column-gap: 16px;
+    padding: 5px 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    /* The first column names the row, so it is the card's title. */
+    &:first-child { display: block; text-align: left; font-size: 14px; }
+    &:not(:first-child)::before {
+      content: attr(data-label);
+      grid-row: 1 / span 4;
+      font: 500 11px var(--font-sans);
+      color: var(--color-subtle);
+    }
+    /* Unlabelled, or a row of buttons: no column name, use the full width. */
+    &[data-label='']::before, &[data-label='Actions']::before { content: none; }
+    &[data-label=''], &[data-label='Actions'] { display: flex; flex-wrap: wrap; text-align: left; }
+  }
+}
+
+/* iOS zooms the page into any field under 16px when it is focused. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

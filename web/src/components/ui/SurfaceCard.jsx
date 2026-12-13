@@ -22,8 +22,8 @@ export function SurfaceCard({ radius = 'rounded-card', onClick, className = '', 
 
   return (
     <div
-      className={`bg-surface border border-line ${radius} ${
-        onClick ? 'cursor-pointer transition-colors duration-200 hover:border-white/20 hover:bg-[#191919]' : ''
+      className={`bg-surface border border-line shadow-sm ${radius} ${
+        onClick ? 'cursor-pointer transition-colors duration-200 hover:border-indigo-400 hover:shadow-md' : ''
       } ${className}`}
       {...clickable}
       {...rest}
@@ -35,13 +35,13 @@ export function SurfaceCard({ radius = 'rounded-card', onClick, className = '', 
 
 /**
  * Rounded square holding an icon, for the leading slot of a card or row.
- * `accent` tints it green; keep that for tiles that carry status.
+ * `accent` tints it indigo; keep that for tiles that carry status.
  */
 export function IconTile({ icon: Icon, size = 44, iconSize = 20, radius = 14, accent = false, className = '' }) {
   return (
     <span
       className={`grid place-items-center shrink-0 ${
-        accent ? 'bg-accent/12 text-accent-light' : 'bg-surface-variant text-white/85'
+        accent ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300' : 'bg-surface-variant text-muted'
       } ${className}`}
       style={{ width: size, height: size, borderRadius: radius }}
     >
@@ -54,8 +54,8 @@ export function IconTile({ icon: Icon, size = 44, iconSize = 20, radius = 14, ac
 export function FlatChip({ icon: Icon, accent = false, className = '', children }) {
   return (
     <span
-      className={`inline-flex items-center gap-[5px] px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap ${
-        accent ? 'bg-accent/12 text-accent-light' : 'bg-surface-variant text-white/80'
+      className={`inline-flex items-center gap-[5px] px-2.5 py-[5px] rounded-full text-[10px] font-semibold whitespace-nowrap ${
+        accent ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'bg-surface-variant text-muted'
       } ${className}`}
     >
       {Icon && <Icon size={12} strokeWidth={2.4} />}

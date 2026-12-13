@@ -3,6 +3,8 @@ import {
   Alert,
   CardHeader,
   EmptyState,
+  FILLS,
+  Insight,
   Loading,
   StatsStrip,
   SurfaceCard,
@@ -94,47 +96,45 @@ export default function AdminAnalyticsPage() {
         ]}
       />
 
-      <SurfaceCard className="p-4">
-        <p className="text-[12.5px] text-muted leading-relaxed">
-          Demand figures come from{' '}
-          <code className="text-accent-light">student_demand_stats</code>, which
-          suppresses any group smaller than five students. Totals below will
-          therefore read lower than the student count above — that is the
-          k-anonymity floor doing its job, not a bug.
-        </p>
-      </SurfaceCard>
+      <Insight>
+        Demand figures come from{' '}
+        <code className="text-accent">student_demand_stats</code>, which
+        suppresses any group smaller than five students. Totals below will
+        therefore read lower than the student count above — that is the
+        k-anonymity floor doing its job, not a bug.
+      </Insight>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <SurfaceCard className="p-6">
+        <SurfaceCard className="p-4">
           <CardHeader
             icon={GraduationCap}
             title="Most wanted destinations"
             subtitle="Where students want to study"
           />
-          <Bars rows={byDestination} labelFn={countryName} />
+          <Bars fill={FILLS[0]} rows={byDestination} labelFn={countryName} />
         </SurfaceCard>
 
-        <SurfaceCard className="p-6">
+        <SurfaceCard className="p-4">
           <CardHeader
             icon={Users}
             title="Where students are applying from"
             subtitle="Your acquisition base"
           />
-          <Bars rows={byOrigin} labelFn={countryName} />
+          <Bars fill={FILLS[1]} rows={byOrigin} labelFn={countryName} />
         </SurfaceCard>
 
-        <SurfaceCard className="p-6">
+        <SurfaceCard className="p-4">
           <CardHeader
             icon={ChartNoAxesColumn}
             title="Most requested fields"
             subtitle="What institutions should be offering"
           />
-          <Bars rows={byField} labelFn={(slug) => fieldLabels[slug] ?? slug} />
+          <Bars fill={FILLS[2]} rows={byField} labelFn={(slug) => fieldLabels[slug] ?? slug} />
         </SurfaceCard>
 
-        <SurfaceCard className="p-6">
+        <SurfaceCard className="p-4">
           <CardHeader icon={Send} title="By study level" />
-          <Bars rows={byLevel} labelFn={(level) => STUDY_LEVELS[level] ?? level} />
+          <Bars fill={FILLS[3]} rows={byLevel} labelFn={(level) => STUDY_LEVELS[level] ?? level} />
         </SurfaceCard>
       </div>
     </div>
@@ -154,7 +154,7 @@ function aggregate(rows, key) {
     .slice(0, 8);
 }
 
-function Bars({ rows, labelFn }) {
+function Bars({ rows, labelFn, fill }) {
   if (rows.length === 0) {
     return (
       <div className="mt-4">
@@ -175,19 +175,22 @@ function Bars({ rows, labelFn }) {
       {rows.map((row) => (
         <div key={row.name}>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[13px] truncate">{labelFn(row.name)}</span>
-            <span className="text-[13px] shrink-0 tabular-nums">
+            <span className="text-xs truncate">{labelFn(row.name)}</span>
+            <span className="text-xs shrink-0 tabular-nums">
               <span className="font-bold">{formatCount(row.count)}</span>
               <span className="text-subtle ml-2">
                 {Math.round((row.count / total) * 100)}%
               </span>
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 rounded-full bg-surface-variant overflow-hidden">
+          <div className="mt-1.5 h-5 rounded-lg hatched">
+            {/* The surface behind the tint keeps the hatching from showing through. */}
             <div
-              className="h-full rounded-full gradient-accent"
+              className="h-full rounded-lg bg-surface"
               style={{ width: `${Math.max(4, (row.count / max) * 100)}%` }}
-            />
+            >
+              <div className={`h-full rounded-lg ${fill}`} />
+            </div>
           </div>
         </div>
       ))}

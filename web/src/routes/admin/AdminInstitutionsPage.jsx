@@ -8,6 +8,7 @@ import {
   Dialog,
   EmptyRow,
   Field,
+  Input,
   Loading,
   SearchField,
   Select,
@@ -90,13 +91,13 @@ export default function AdminInstitutionsPage() {
     [search],
   );
 
-  if (loading) return <Loading label="Loading institutions" />;
+  if (loading && !institutions) return <Loading label="Loading institutions" />;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   const rows = institutions ?? [];
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-4">
       {actionError && <Alert tone="error">{actionError}</Alert>}
 
       <Toolbar summary={`${rows.length} institution${rows.length === 1 ? '' : 's'}`}>
@@ -134,7 +135,7 @@ export default function AdminInstitutionsPage() {
                   </Link>
                 </Td>
                 <Td>{countryName(institution.country)}</Td>
-                <Td className="font-mono text-[12px]">
+                <Td className="font-mono text-[11px]">
                   {institution.email_domain ?? '—'}
                 </Td>
                 <Td>
@@ -221,17 +222,17 @@ export default function AdminInstitutionsPage() {
             </>
           }
         >
-          <div className="flex flex-col gap-3 text-[13.5px] leading-relaxed text-muted">
+          <div className="flex flex-col gap-3 text-xs leading-relaxed text-muted">
             {deciding.status === 'verified' ? (
               <>
                 <p>
                   The badge says one narrow thing: that this listing is genuine.
-                  It is <strong className="text-white">not</strong> a claim about
+                  It is <strong className="text-ink">not</strong> a claim about
                   accreditation or programme quality, and students are told so.
                 </p>
                 <p>
                   Normally an institution earns it by receiving a code at
-                  <span className="font-mono text-[12.5px] text-accent-light">
+                  <span className="font-mono text-xs text-accent">
                     {' '}@{deciding.institution.email_domain ?? 'their domain'}
                   </span>
                   . Verifying by hand records you as the reviewer instead.
@@ -337,12 +338,11 @@ function PlanDialog({ institution, subscription, onClose, onSaved }) {
           </Select>
         </Field>
         <Field label="Seats" hint="Admissions officers who can sign in.">
-          <input
+          <Input
             type="number"
             min="1"
             value={seats}
             onChange={(e) => setSeats(e.target.value)}
-            className="w-full h-11 px-4 rounded-tile bg-surface-variant border border-line text-white"
           />
         </Field>
       </div>

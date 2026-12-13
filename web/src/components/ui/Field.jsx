@@ -1,46 +1,46 @@
 import { ChevronDown, Search } from 'lucide-react';
 
-// Filled, borderless at rest, accent border on focus (client InputDecorationTheme)
+// Pale fill with a hairline border and an indigo ring on focus
 const CONTROL =
-  'w-full bg-surface-variant border-[1.5px] border-transparent px-4 text-[14px] font-medium text-white placeholder:text-subtle placeholder:font-normal outline-none transition-colors focus:border-accent';
+  'w-full bg-field border border-line px-3 text-xs text-ink placeholder:text-subtle outline-none transition-shadow focus:ring-2 focus:ring-brand';
 
 /** A label above its control, with an optional hint underneath. */
 export function Field({ label, hint, className = '', children }) {
   return (
-    <label className={`flex flex-col gap-2 ${className}`}>
-      <span className="text-[13px] font-medium text-white">{label}</span>
+    <label className={`flex flex-col gap-1 ${className}`}>
+      <span className="text-xs font-medium text-muted">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-white/50">{hint}</span>}
+      {hint && <span className="text-[11px] text-subtle">{hint}</span>}
     </label>
   );
 }
 
 export function Input({ className = '', ...props }) {
-  return <input {...props} className={`${CONTROL} h-12 rounded-tile ${className}`} />;
+  return <input {...props} className={`${CONTROL} h-9 rounded-lg ${className}`} />;
 }
 
 export function Textarea({ className = '', ...props }) {
-  return <textarea {...props} className={`${CONTROL} py-3 rounded-tile resize-none ${className}`} />;
+  return <textarea {...props} className={`${CONTROL} py-2 rounded-lg resize-none ${className}`} />;
 }
 
 export function Select({ className = '', children, ...props }) {
   return (
     <div className="relative">
-      <select {...props} className={`${CONTROL} h-12 pr-11 rounded-tile appearance-none cursor-pointer ${className}`}>
+      <select {...props} className={`${CONTROL} h-9 pr-9 rounded-lg appearance-none cursor-pointer ${className}`}>
         {children}
       </select>
-      <ChevronDown size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/55 pointer-events-none" />
+      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
     </div>
   );
 }
 
-/** Pill search box whose icon turns green while focused. */
+/** Pill search box whose icon lights up while focused. */
 export function SearchField({ value, onChange, placeholder, className = '' }) {
   return (
-    <div className={`group relative ${className}`}>
+    <div className={`group relative w-full sm:w-60 ${className}`}>
       <Search
-        size={17}
-        className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle pointer-events-none transition-colors group-focus-within:text-accent"
+        size={14}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none transition-colors group-focus-within:text-accent"
       />
       <input
         type="text"
@@ -48,7 +48,7 @@ export function SearchField({ value, onChange, placeholder, className = '' }) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={`${CONTROL} h-11 pl-11 rounded-full`}
+        className={`${CONTROL} h-8 pl-8 rounded-full`}
       />
     </div>
   );

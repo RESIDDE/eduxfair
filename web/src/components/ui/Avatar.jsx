@@ -1,6 +1,6 @@
 import { initials } from '../../lib/format';
 
-/** Initials in a neutral circle. Green is kept for status, so avatars stay grey. */
+/** Initials in a neutral circle. Colour is kept for status, so avatars stay grey. */
 export function Avatar({
   name, src, fallback, size = 36, glass = false, className = '', ...props
 }) {
@@ -8,7 +8,7 @@ export function Avatar({
     <span
       {...props}
       className={`relative grid place-items-center shrink-0 overflow-hidden rounded-full font-bold ${
-        glass ? 'glass text-white' : 'bg-surface-variant text-white/85'
+        glass ? 'glass text-ink' : 'bg-surface-variant text-muted'
       } ${className}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
     >

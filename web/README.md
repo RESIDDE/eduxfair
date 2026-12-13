@@ -37,6 +37,15 @@ Access is enforced by Postgres row-level security, not by which routes render â€
 a non-admin who somehow reached `/admin` would see empty tables, and
 `admin_people` would return nothing at all.
 
+## Signing in
+
+No password: an email address, then an eight-digit code emailed through Resend by
+the `admin-login-code` Edge Function (needs the `RESEND_API_KEY` and
+`RESEND_FROM` secrets). `is_admin()` in the database is true only for a login
+session that code opened, for 12 hours, so an admin account's old password opens
+nothing. Against the dev server the code is printed in its terminal instead of
+emailed.
+
 ## Running it
 
 ```bash
@@ -51,7 +60,7 @@ npm run lint
 
 | Path | What it is |
 |---|---|
-| `src/components/ui/` | Shared kit, copied from `consult-app/admin_dashboard` and retuned |
+| `src/components/ui/` | Shared kit. Colours are tokens in `src/index.css`, with a `.dark` set |
 | `src/components/VerifiedBadge.jsx` | Verification badges that explain what they attest to |
 | `src/lib/supabase.js` | Client plus Postgres-error translation |
 | `src/lib/vocab.js` | Labels for the Postgres enums, and what each badge claims |

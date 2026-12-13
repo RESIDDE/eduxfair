@@ -83,18 +83,18 @@ export default function AdminInstitutionPage() {
           <Avatar name={inst.name} src={inst.logo_url} size={64} className="rounded-[14px]" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[20px] font-bold">{inst.name}</h2>
+              <h2 className="text-lg font-bold">{inst.name}</h2>
               <StatusBadge status={inst.verification_status} compact />
               <Badge compact>{INSTITUTION_TIERS[inst.tier] ?? inst.tier}</Badge>
               {inst.kind && <Badge compact>{inst.kind}</Badge>}
             </div>
-            <div className="mt-1 text-[13px] text-muted">
+            <div className="mt-1 text-xs text-muted">
               {[inst.city, countryName(inst.country)].filter(Boolean).join(', ')}
               {inst.website && (
                 <> · <a href={inst.website} target="_blank" rel="noreferrer" className="text-accent hover:underline">{inst.website}</a></>
               )}
             </div>
-            <div className="mt-1 text-[12px] text-subtle">
+            <div className="mt-1 text-[11px] text-subtle">
               {formatCount(inst.follower_count)} followers · joined {formatDate(inst.created_at)}
             </div>
           </div>
@@ -104,7 +104,7 @@ export default function AdminInstitutionPage() {
       <SegmentedControl value={tab} onChange={setTab} options={tabs} />
 
       {tab === 'overview' && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Section title="Listing">
             <Details items={[
               ['Name', inst.name],
@@ -115,11 +115,11 @@ export default function AdminInstitutionPage() {
               ['Email domain', inst.email_domain],
               ['Verified', inst.verified_at ? formatDateTime(inst.verified_at) : null],
               ['Slug', inst.slug],
-              ['Institution id', <code key="id" className="text-[11.5px] text-subtle">{inst.id}</code>],
+              ['Institution id', <code key="id" className="text-[11px] text-subtle">{inst.id}</code>],
             ]}
             />
             <div className="mt-4">
-              <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">Description</div>
+              <div className="text-[10px] font-medium text-subtle">Description</div>
               <Prose>{inst.description}</Prose>
             </div>
           </Section>
@@ -144,7 +144,7 @@ export default function AdminInstitutionPage() {
                   ['Period', `${formatDate(subscription.period_start)} – ${formatDate(subscription.period_end)}`],
                 ]}
                 />
-              ) : <span className="text-[13px] text-subtle">No subscription record.</span>}
+              ) : <span className="text-xs text-subtle">No subscription record.</span>}
             </Section>
           </div>
         </div>
@@ -196,21 +196,21 @@ function ProspectusTab({ id }) {
   return (
     <DataState loading={loading && !data} error={error}>
       {data && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Section title="Contacts" count={data.contacts.length} className="xl:col-span-2">
-            {data.contacts.length === 0 && <span className="text-[13px] text-subtle">No contacts listed.</span>}
+            {data.contacts.length === 0 && <span className="text-xs text-subtle">No contacts listed.</span>}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {data.contacts.map((c) => (
-                <div key={c.id} className="rounded-tile bg-white/[0.03] p-3.5">
-                  <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">{c.role}</div>
+                <div key={c.id} className="rounded-tile bg-ink/5 p-3.5">
+                  <div className="text-[10px] font-medium text-subtle">{c.role}</div>
                   <div className="mt-1 font-semibold">{c.name || '—'}</div>
                   {c.email && (
-                    <a href={`mailto:${c.email}`} className="mt-1 flex items-center gap-1.5 text-[12.5px] text-accent hover:underline">
+                    <a href={`mailto:${c.email}`} className="mt-1 flex items-center gap-1.5 text-xs text-accent hover:underline">
                       <Mail size={13} /> {c.email}
                     </a>
                   )}
                   {c.phone && (
-                    <a href={`tel:${c.phone}`} className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted hover:text-white">
+                    <a href={`tel:${c.phone}`} className="mt-0.5 flex items-center gap-1.5 text-xs text-muted hover:text-ink">
                       <Phone size={13} /> {c.phone}
                     </a>
                   )}
@@ -241,14 +241,14 @@ function ProspectusTab({ id }) {
                 {[['About', data.profile.about], ['Campus life', data.profile.campus_life], ['Accommodation', data.profile.accommodation]]
                   .map(([label, text]) => (
                     <div key={label}>
-                      <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">{label}</div>
+                      <div className="text-[10px] font-medium text-subtle">{label}</div>
                       <Prose>{text}</Prose>
                     </div>
                   ))}
                 {Array.isArray(data.profile.rankings) && data.profile.rankings.length > 0 && (
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">Rankings</div>
-                    <ul className="mt-1 text-[13px]">
+                    <div className="text-[10px] font-medium text-subtle">Rankings</div>
+                    <ul className="mt-1 text-xs">
                       {data.profile.rankings.map((r, i) => (
                         <li key={i}>#{r.rank ?? '—'} · {r.body}{r.year ? ` (${r.year})` : ''}</li>
                       ))}
@@ -257,8 +257,8 @@ function ProspectusTab({ id }) {
                 )}
                 {data.profile.socials && Object.keys(data.profile.socials).length > 0 && (
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">Social links</div>
-                    <div className="mt-1 flex flex-wrap gap-3 text-[13px]">
+                    <div className="text-[10px] font-medium text-subtle">Social links</div>
+                    <div className="mt-1 flex flex-wrap gap-3 text-xs">
                       {Object.entries(data.profile.socials).map(([k, v]) => (
                         <a key={k} href={v} target="_blank" rel="noreferrer" className="text-accent hover:underline capitalize">{k}</a>
                       ))}
@@ -267,8 +267,8 @@ function ProspectusTab({ id }) {
                 )}
                 {Array.isArray(data.profile.application_steps) && data.profile.application_steps.length > 0 && (
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[1px] text-subtle">How to apply</div>
-                    <ol className="mt-1 list-decimal pl-5 text-[13px]">
+                    <div className="text-[10px] font-medium text-subtle">How to apply</div>
+                    <ol className="mt-1 list-decimal pl-5 text-xs">
                       {data.profile.application_steps.map((s, i) => (
                         <li key={i}><span className="font-semibold">{s.title}</span>{s.detail && <span className="text-muted"> — {s.detail}</span>}</li>
                       ))}
@@ -276,13 +276,13 @@ function ProspectusTab({ id }) {
                   </div>
                 )}
               </div>
-            ) : <span className="text-[13px] text-subtle">No prospectus written yet.</span>}
+            ) : <span className="text-xs text-subtle">No prospectus written yet.</span>}
           </Section>
 
           <Section title="Intakes" count={data.intakes.length}>
-            {data.intakes.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.intakes.length === 0 && <span className="text-xs text-subtle">None.</span>}
             {data.intakes.map((i) => (
-              <div key={i.id} className="py-1.5 text-[13px]">
+              <div key={i.id} className="py-1.5 text-xs">
                 <span className="font-semibold">{i.label}</span>
                 <span className="text-subtle">
                   {' '}· applications {formatDate(i.applications_open)} – {formatDate(i.applications_close)} · starts {formatDate(i.term_starts)}
@@ -292,9 +292,9 @@ function ProspectusTab({ id }) {
           </Section>
 
           <Section title="Scholarships" count={data.scholarships.length}>
-            {data.scholarships.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.scholarships.length === 0 && <span className="text-xs text-subtle">None.</span>}
             {data.scholarships.map((s) => (
-              <div key={s.id} className="py-1.5 text-[13px]">
+              <div key={s.id} className="py-1.5 text-xs">
                 <div className="font-semibold">
                   {s.name}
                   {s.amount != null && <span className="font-normal text-muted"> · {formatMoney(s.amount, s.currency ?? 'USD')}</span>}
@@ -307,7 +307,7 @@ function ProspectusTab({ id }) {
           </Section>
 
           <Section title="Entry requirements" count={data.requirements.length} className="xl:col-span-2">
-            {data.requirements.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.requirements.length === 0 && <span className="text-xs text-subtle">None.</span>}
             {data.requirements.length > 0 && (
               <TableCard minWidth={720} className="min-h-0 border-0">
                 <thead>
@@ -330,17 +330,17 @@ function ProspectusTab({ id }) {
           </Section>
 
           <Section title="Questions and answers" count={data.faqs.length}>
-            {data.faqs.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.faqs.length === 0 && <span className="text-xs text-subtle">None.</span>}
             {data.faqs.map((f) => (
               <div key={f.id} className="py-2">
-                <div className="text-[13px] font-semibold">{f.question}</div>
-                <div className="text-[13px] text-muted whitespace-pre-wrap">{f.answer}</div>
+                <div className="text-xs font-semibold">{f.question}</div>
+                <div className="text-xs text-muted whitespace-pre-wrap">{f.answer}</div>
               </div>
             ))}
           </Section>
 
           <Section title="Photos, brochures and videos" count={data.media.length}>
-            {data.media.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.media.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-wrap gap-2">
               {data.media.map((m) => {
                 const url = m.external_url ?? publicFileUrl('institution-media', m.storage_path);
@@ -353,7 +353,7 @@ function ProspectusTab({ id }) {
                 }
                 return (
                   <a key={m.id} href={url} target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 rounded-tile bg-white/[0.04] px-3 py-2 text-[12.5px] hover:text-accent">
+                    className="flex items-center gap-1.5 rounded-tile bg-ink/5 px-3 py-2 text-xs hover:text-accent">
                     {m.kind === 'brochure' ? <FileText size={14} /> : <ExternalLink size={14} />}
                     {m.caption || (m.kind === 'brochure' ? 'Brochure' : 'Video')}
                   </a>
@@ -385,7 +385,7 @@ function ProgrammesTab({ id }) {
             <Tr key={p.id}>
               <Td className="font-semibold">
                 {p.name}
-                {p.scholarship_available && <div className="text-[11.5px] font-normal text-success">Scholarship available</div>}
+                {p.scholarship_available && <div className="text-[11px] font-normal text-success">Scholarship available</div>}
               </Td>
               <Td>{STUDY_LEVELS[p.level] ?? p.level}</Td>
               <Td>{labels[p.field_of_study] ?? p.field_of_study}</Td>
@@ -455,14 +455,14 @@ function StudentsTab({ id }) {
   return (
     <DataState loading={loading && !data} error={error}>
       {data && (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <Section title="Passports shared with them" count={data.shares.rows.length}>
-            {data.shares.rows.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.shares.rows.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2.5">
               {data.shares.rows.map((s) => (
                 <div key={s.id}>
                   <PersonChip id={s.profile_id} person={data.shares.people[s.profile_id]} />
-                  <div className="pl-9 text-[11.5px] text-subtle">
+                  <div className="pl-9 text-[11px] text-subtle">
                     {s.reason && `${s.reason} · `}{formatDate(s.granted_at)}
                     {s.revoked_at && <span className="text-error"> · revoked</span>}
                   </div>
@@ -471,12 +471,12 @@ function StudentsTab({ id }) {
             </div>
           </Section>
           <Section title="Students they shortlisted or invited" count={data.interests.rows.length}>
-            {data.interests.rows.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.interests.rows.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2.5">
               {data.interests.rows.map((i) => (
                 <div key={i.id}>
                   <PersonChip id={i.profile_id} person={data.interests.people[i.profile_id]} />
-                  <div className="pl-9 text-[11.5px] text-subtle">
+                  <div className="pl-9 text-[11px] text-subtle">
                     <span className="capitalize">{i.kind}</span>
                     {data.interests.programs[i.program_id] && ` · ${data.interests.programs[i.program_id].name}`}
                     {' '}· {formatDate(i.created_at)}
@@ -487,7 +487,7 @@ function StudentsTab({ id }) {
             </div>
           </Section>
           <Section title="Followers" count={data.followers.rows.length}>
-            {data.followers.rows.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.followers.rows.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex max-h-[480px] flex-col gap-2 overflow-y-auto scrollbar-thin">
               {data.followers.rows.map((f) => (
                 <PersonChip key={f.student_id} id={f.student_id} person={data.followers.people[f.student_id]} />
@@ -523,12 +523,12 @@ function VerificationTab({ id }) {
   return (
     <DataState loading={loading && !data} error={error}>
       {data && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Section title="Verification decisions" count={data.decisions.rows.length}>
-            {data.decisions.rows.length === 0 && <span className="text-[13px] text-subtle">No requests or decisions yet.</span>}
+            {data.decisions.rows.length === 0 && <span className="text-xs text-subtle">No requests or decisions yet.</span>}
             <div className="flex flex-col gap-3">
               {data.decisions.rows.map((v) => (
-                <div key={v.id} className="text-[13px]">
+                <div key={v.id} className="text-xs">
                   <div className="flex items-center gap-2">
                     <StatusBadge status={v.status} compact />
                     <span className="text-subtle">{formatDateTime(v.decided_at ?? v.created_at)}</span>
@@ -543,10 +543,10 @@ function VerificationTab({ id }) {
             </div>
           </Section>
           <Section title="Domain email checks" count={data.domains.length}>
-            {data.domains.length === 0 && <span className="text-[13px] text-subtle">None.</span>}
+            {data.domains.length === 0 && <span className="text-xs text-subtle">None.</span>}
             <div className="flex flex-col gap-2">
               {data.domains.map((d) => (
-                <div key={d.id} className="text-[13px]">
+                <div key={d.id} className="text-xs">
                   <span className="font-semibold">{d.email}</span>
                   <span className="text-subtle">
                     {' '}· {formatDateTime(d.created_at)} · {d.attempts} attempt{d.attempts === 1 ? '' : 's'}

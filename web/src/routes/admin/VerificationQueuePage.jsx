@@ -7,6 +7,7 @@ import {
   Dialog,
   EmptyState,
   Field,
+  Insight,
   Loading,
   SegmentedControl,
   SurfaceCard,
@@ -42,7 +43,7 @@ export default function VerificationQueuePage() {
     [filter],
   );
 
-  if (loading) return <Loading label="Loading the queue" />;
+  if (loading && !rows) return <Loading label="Loading the queue" />;
   if (error) return <Alert tone="error">{error}</Alert>;
 
   const queue = rows ?? [];
@@ -62,19 +63,17 @@ export default function VerificationQueuePage() {
             { value: 'all', label: 'All' },
           ]}
         />
-        <span className="text-[13px] text-subtle">
+        <span className="text-xs text-subtle">
           {queue.length} item{queue.length === 1 ? '' : 's'}
         </span>
       </div>
 
-      <SurfaceCard className="p-4">
-        <p className="text-[12.5px] text-muted leading-relaxed">
-          Each badge is a specific, narrow claim. Approving one says only what
-          is written in <code className="text-accent-light">evidence</code> —
-          and that wording is what students and institutions rely on, so it is
-          worth reading before you approve.
-        </p>
-      </SurfaceCard>
+      <Insight>
+        Each badge is a specific, narrow claim. Approving one says only what
+        is written in <code className="text-accent">evidence</code> —
+        and that wording is what students and institutions rely on, so it is
+        worth reading before you approve.
+      </Insight>
 
       {queue.length === 0 ? (
         <EmptyState
@@ -141,17 +140,17 @@ function QueueRow({ row, onDecide }) {
             <Badge tone={tone} compact>
               {row.status}
             </Badge>
-            <span className="text-[12px] text-subtle">
+            <span className="text-[11px] text-subtle">
               Requested {formatDateTime(row.created_at)}
             </span>
           </div>
 
-          <div className="mt-2.5 font-mono text-[12px] text-muted break-all">
+          <div className="mt-2.5 font-mono text-[11px] text-muted break-all">
             {row.subject_id}
           </div>
 
           {Object.keys(row.evidence ?? {}).length > 0 && (
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
               {Object.entries(row.evidence).map(([key, value]) => (
                 <div key={key} className="contents">
                   <dt className="text-subtle">{key.replace(/_/g, ' ')}</dt>
@@ -162,7 +161,7 @@ function QueueRow({ row, onDecide }) {
           )}
 
           {row.review_note && (
-            <p className="mt-3 text-[12.5px] text-muted leading-relaxed">
+            <p className="mt-3 text-xs text-muted leading-relaxed">
               Note: {row.review_note}
             </p>
           )}
@@ -229,10 +228,10 @@ function DecisionDialog({ row, onClose, onDecided }) {
       }
     >
       <SurfaceCard radius="rounded-tile" className="p-4">
-        <div className="text-[11px] uppercase tracking-[0.8px] text-subtle">
+        <div className="text-[11px] font-medium text-subtle">
           Approving will state
         </div>
-        <p className="mt-1.5 text-[13px] leading-relaxed">
+        <p className="mt-1.5 text-xs leading-relaxed">
           {VERIFICATION_MEANING[row.subject_type]}
         </p>
       </SurfaceCard>
@@ -244,7 +243,7 @@ function DecisionDialog({ row, onClose, onDecided }) {
               href={documentUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 text-accent font-semibold text-[13.5px] hover:brightness-110"
+              className="inline-flex items-center gap-2 text-accent font-semibold text-xs hover:brightness-110"
             >
               <ExternalLink size={15} strokeWidth={2.2} /> Open the document
             </a>
