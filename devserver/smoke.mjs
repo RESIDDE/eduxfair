@@ -102,8 +102,9 @@ async function main() {
   ok('sign in as a student', dim(student.user.email));
   const institution = await signIn('admissions@maplecrest.ca');
   ok('sign in as an institution owner');
-  const admin = await signIn('admin@lekkside.com');
-  ok('sign in as admin');
+  const { signInAsAdmin } = await import('./auth.mjs');
+  const admin = await signInAsAdmin(BASE, 'admin@lekkside.com');
+  ok('sign in as admin, with an emailed code');
 
   await expectStatus(
     'a wrong password is refused', 400,

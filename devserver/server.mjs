@@ -7,6 +7,7 @@
 //   npm start            seeded demo data
 //   npm start -- --empty no seed, so you can register from scratch
 
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { ANON_KEY, SERVICE_ROLE_KEY, verify } from './auth.mjs';
 import * as auth from './auth.mjs';
@@ -661,6 +662,30 @@ async function handleFunctions(req, res, url) {
       });
       console.log(`  🗑  deleted account ${claims.sub}`);
       return sendJson(res, 200, { deleted: true });
+    }
+
+    // Admin console sign-in. The SQL is real; the email is this log line, and
+    // `dev_code` lets the verify scripts read it. The hosted function never
+    // returns the code.
+    if (name === 'admin-login-code' && body.action === 'send') {
+      const issued = (await asService(({ query }) =>
+        query('select start_admin_login($1) as r', [body.email]))).rows[0].r;
+      if (issued) console.log(`  🔑 admin sign-in code for ${issued.email}: ${issued.code}`);
+      return sendJson(res, 200, {
+        ok: true, challenge: issued?.challenge ?? randomUUID(), dev_code: issued?.code,
+      });
+    }
+
+    if (name === 'admin-login-code' && body.action === 'verify') {
+      const checked = (await asService(({ query }) =>
+        query('select check_admin_login($1, $2) as r', [body.challenge, body.code]))).rows[0].r;
+      if (checked.ok !== true) return sendJson(res, 400, { ok: false, error: checked.error });
+      const { session, sessionId } = await auth.openSession(checked.profile_id);
+      await asService(({ query }) =>
+        query('insert into admin_sessions (session_id, profile_id) values ($1, $2)', [
+          sessionId, checked.profile_id,
+        ]));
+      return sendJson(res, 200, { ok: true, session });
     }
 
     // The other two send email, which this server cannot do. Returning a

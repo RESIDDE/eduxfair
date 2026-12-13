@@ -69,7 +69,7 @@ export async function sendEmail(opts: {
     Deno.env.get('RESEND_API_KEY') ?? '';
   const from =
     Deno.env.get('RESEND_FROM') ??
-    'Lekkside Connect <no-reply@educationfair.com.ng>';
+    'Eduxfair <no-reply@educationfair.com.ng>';
 
   if (!key) {
     console.warn('RESEND_API_KEY is not set — email not sent:', opts.subject);

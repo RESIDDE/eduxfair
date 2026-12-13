@@ -10,7 +10,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ANON_KEY } from './auth.mjs';
+import { ANON_KEY, signInAsAdmin } from './auth.mjs';
 
 const BASE = process.env.DEVSERVER_URL ?? 'http://localhost:54321';
 // fileURLToPath, not .pathname: the repo path contains a space, which
@@ -105,7 +105,7 @@ async function main() {
   }
 
   const institution = await signIn('admissions@maplecrest.ca');
-  const admin = await signIn('admin@lekkside.com');
+  const admin = await signInAsAdmin(BASE, 'admin@lekkside.com');
 
   const files = await sourceFiles(SOURCE);
   const queries = [];

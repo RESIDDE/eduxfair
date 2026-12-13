@@ -87,7 +87,8 @@ function verifyPassword(password, stored) {
 
 // ── User records ────────────────────────────────────────────────────────────
 
-function sessionFor(user) {
+// `session_id` outlives refreshes, as GoTrue's does: is_admin() keys on it.
+function sessionFor(user, sessionId = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
   const accessToken = sign({
     iss: 'lekkside-devserver',
@@ -95,6 +96,7 @@ function sessionFor(user) {
     email: user.email,
     role: 'authenticated',
     aud: 'authenticated',
+    session_id: sessionId,
     iat: now,
     exp: now + ACCESS_TOKEN_TTL,
     user_metadata: user.raw_user_meta_data ?? {},
@@ -107,7 +109,7 @@ function sessionFor(user) {
     expires_at: now + ACCESS_TOKEN_TTL,
     // The dev server does not rotate refresh tokens; the client just presents
     // this back and gets a fresh access token for the same user.
-    refresh_token: `dev-refresh-${user.id}`,
+    refresh_token: `dev-refresh-${user.id}.${sessionId}`,
     user: publicUser(user),
   };
 }
@@ -205,7 +207,7 @@ export async function signUp({ email, password, data = {} }) {
 }
 
 export async function refresh(refreshToken) {
-  const id = String(refreshToken ?? '').replace(/^dev-refresh-/, '');
+  const [id, sessionId] = String(refreshToken ?? '').replace(/^dev-refresh-/, '').split('.');
 
   const user = await asService(async ({ query }) => {
     const found = await query('select * from auth.users where id = $1', [id]);
@@ -218,7 +220,29 @@ export async function refresh(refreshToken) {
     error.code = 'invalid_grant';
     throw error;
   }
-  return sessionFor(user);
+  return sessionFor(user, sessionId);
+}
+
+/** Opens a session for an account whose sign-in code has been checked. */
+export async function openSession(userId) {
+  const user = await asService(async ({ query }) =>
+    (await query('select * from auth.users where id = $1', [userId])).rows[0]);
+  const sessionId = randomUUID();
+  return { session: sessionFor(user, sessionId), sessionId };
+}
+
+/** Signs in to the admin console as its sign-in page does, for the verify scripts. */
+export async function signInAsAdmin(base, email) {
+  const call = (body) => fetch(`${base}/functions/v1/admin-login-code`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then((response) => response.json());
+
+  const { challenge, dev_code: code } = await call({ action: 'send', email });
+  const result = await call({ action: 'verify', challenge, code });
+  if (result?.ok !== true) throw new Error(`admin sign-in failed: ${JSON.stringify(result)}`);
+  return result.session;
 }
 
 export async function getUser(claims) {

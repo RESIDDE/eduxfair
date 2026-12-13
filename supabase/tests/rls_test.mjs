@@ -20,13 +20,14 @@ export async function runAssertions(db, { red, green, dim }) {
 
   // ---------------------------------------------------------------- helpers
 
-  async function asUser(userId, fn) {
+  // Each user's default session id is simply their own id.
+  async function asUser(userId, fn, sessionId = userId) {
     // A null id means anon: no sub claim, and the anon role.
     await db.exec(
       userId === null
         ? `set role anon; set request.jwt.claims = '{"role":"anon"}';`
         : `set role authenticated;
-           set request.jwt.claims = '{"sub":"${userId}","role":"authenticated"}';`,
+           set request.jwt.claims = '{"sub":"${userId}","role":"authenticated","session_id":"${sessionId}"}';`,
     );
     try {
       return await fn();
@@ -118,6 +119,72 @@ export async function runAssertions(db, { red, green, dim }) {
 
   // Admin cannot be self-assigned at signup (by design), so grant it directly.
   await db.query(`update profiles set role = 'admin' where id = $1`, [ids.admin]);
+
+  // ------------------------------------------------- admin sign-in by emailed code
+  {
+    const isAdmin = (session) => asUser(ids.admin, async () =>
+      (await db.query('select is_admin() as a')).rows[0].a, session);
+    const start = async (email) =>
+      (await db.query('select start_admin_login($1) as r', [email])).rows[0].r;
+    const check = async (challenge, code) =>
+      (await db.query('select check_admin_login($1, $2) as r', [challenge, code])).rows[0].r;
+    const open = (session) => db.query(
+      'insert into admin_sessions (session_id, profile_id) values ($1, $2)', [session, ids.admin]);
+    const emailOf = async (id) =>
+      (await db.query('select email from auth.users where id = $1', [id])).rows[0].email;
+    const expect = (pass, label) => (pass ? ok(label) : fail(label, 'see admin sign-in'));
+    const refuses = async (label, fn) => {
+      try { await fn(); fail(label, 'was allowed'); } catch { ok(label); }
+    };
+    const wrong = (code) => (code === '00000000' ? '00000001' : '00000000');
+    const adminEmail = await emailOf(ids.admin);
+
+    expect((await isAdmin()) === false, 'an admin account signed in without a code is not an admin');
+    for (const who of [null, ids.admin]) {
+      const name = who ? 'a signed-in client' : 'anon';
+      await refuses(`${name} cannot mint an admin code`, () => asUser(who, () => start(adminEmail)));
+      await refuses(`${name} cannot call the code check directly`, async () => {
+        const challenge = await uuid();
+        return asUser(who, () => check(challenge, '00000000'));
+      });
+    }
+    await refuses('a client cannot mark its own session as an admin one', () =>
+      asUser(ids.admin, () => open(ids.admin)));
+    expect((await start(await emailOf(ids.s1))) === null, 'a student is not issued an admin code');
+    expect((await start('nobody@example.com')) === null, 'nor is an unknown address');
+
+    const issued = await start(`  ${adminEmail.toUpperCase()} `);
+    expect(/^\d{8}$/.test(issued.code), 'an admin is issued an eight-digit code');
+    expect(issued.email === adminEmail, 'addressed to the account, not to what was typed');
+    expect((await check(issued.challenge, wrong(issued.code))).ok === false, 'a wrong code is refused');
+    expect((await check(await uuid(), issued.code)).ok === false, 'a code is useless without its challenge');
+    const passed = await check(issued.challenge, issued.code);
+    expect(passed.ok === true && passed.profile_id === ids.admin, 'the right code is accepted');
+    expect((await check(issued.challenge, issued.code)).ok === false, 'a code cannot be used twice');
+
+    const guessed = await start(adminEmail);
+    const real = await start(adminEmail);
+    for (let i = 0; i < 5; i += 1) await check(guessed.challenge, wrong(guessed.code));
+    expect((await check(guessed.challenge, guessed.code)).ok === false, 'five wrong guesses burn a code');
+    expect((await check(real.challenge, real.code)).ok === true, 'without burning one sent to somebody else');
+
+    const stale = await start(adminEmail);
+    await db.query('update admin_login_codes set expires_at = now() where id = $1', [stale.challenge]);
+    expect((await check(stale.challenge, stale.code)).ok === false, 'an expired code is refused');
+
+    for (let i = 0; i < 16; i += 1) await start(adminEmail);
+    await refuses('an account is limited to twenty codes an hour', () => start(adminEmail));
+
+    const other = await uuid();
+    await open(ids.admin);
+    expect((await isAdmin()) === true, 'a session opened by a code is an admin');
+    expect((await isAdmin(other)) === false, 'while another session of the same account is not');
+    await db.query(`update admin_sessions set expires_at = now() where session_id = $1`, [ids.admin]);
+    expect((await isAdmin()) === false, 'admin access lapses when the session expires');
+    await db.query(
+      `update admin_sessions set expires_at = now() + interval '1 day' where session_id = $1`,
+      [ids.admin]);
+  }
 
   const profileCount = await count('select count(*) as n from profiles');
   if (profileCount === 8) ok(`on_auth_user_created mirrored 8 auth users into profiles`);
